@@ -1,5 +1,5 @@
 'use client';
-import {SecurityPanel} from './SecurityPanel';
+import {PrivacyCenter,Notebook,Briefing} from './Notebook';
 import {Glyph,MapButton} from './Instruments';
 import {validPair} from '@/lib/validation';
 import {notify,copy} from '@/lib/feedback';
@@ -61,17 +61,17 @@ export function DashboardView({
   };
 
   useEffect(() => {
-    try {
-      const savedWatch = JSON.parse(localStorage.getItem('wg:watchlist') || '[]');
-      if (Array.isArray(savedWatch)) {
-        setWatchlist(
-          savedWatch.filter((w): w is string => typeof w === 'string' && validPair(w)).slice(0, 8),
-        );
-      }
-    } catch {
-      // Ignore storage failure
+    function sync(){
+      setHistory(readHistory());
+      try{
+        const saved=JSON.parse(localStorage.getItem('wg:watchlist')||'[]');
+        setWatchlist(Array.isArray(saved)?saved.filter((w): w is string=>typeof w==='string'&&validPair(w)).slice(0,8):[]);
+      }catch{setWatchlist([])}
     }
-    const sync=()=>setHistory(readHistory());sync();window.addEventListener("wg-history",sync);return()=>window.removeEventListener("wg-history",sync);
+    sync();
+    window.addEventListener('wg-history',sync);
+    window.addEventListener('storage',sync);
+    return ()=>{window.removeEventListener('wg-history',sync);window.removeEventListener('storage',sync)}
   }, []);
 
   const toggleTone = (next: 'executive' | 'wit') => setTone(next);
@@ -170,7 +170,7 @@ export function DashboardView({
             </button>
           </div>
 
-          {user&&<SecurityPanel/>}
+          <Notebook/><PrivacyCenter signedIn={!!user}/>
           {user ? (
             <form method="post" action="/api/auth/logout"><button type="submit" className="wg-btn wg-btn--sm wg-btn--ghost">
               Sign out
@@ -266,6 +266,7 @@ export function DashboardView({
           </form>
         </div>
 
+        <Briefing pins={watchlist}/>
         {watchlist.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {watchlist.map((w) => {

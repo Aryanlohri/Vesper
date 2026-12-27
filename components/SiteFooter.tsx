@@ -116,6 +116,7 @@ function Appearance() {
           checked={privateMode}
           onChange={() => {
             localStorage.setItem('wg:private', privateMode ? 'off' : 'on');
+            window.dispatchEvent(new Event('wg-history'));
             setPrivate(!privateMode);
             window.dispatchEvent(new Event('wg-history'));
           }}

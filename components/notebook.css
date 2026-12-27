@@ -1,0 +1,90 @@
+.vs-book,
+.vs-brief {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.vs-book p,
+.vs-brief span,
+.vs-book small,
+.vs-brief small {
+  color: var(--text-secondary);
+}
+.vs-book small {
+  display: block;
+}
+.vs-tools,
+.vs-book form,
+.vs-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.vs-row,
+.vs-book details {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.vs-row {
+  justify-content: space-between;
+}
+.vs-book .wg-input {
+  flex: 1;
+  min-width: min(180px, 100%);
+  max-width: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+.vs-book textarea {
+  height: auto;
+  min-height: 105px;
+  resize: vertical;
+}
+.vs-book summary {
+  cursor: pointer;
+  text-transform: capitalize;
+  margin-bottom: 10px;
+}
+.vs-book button:not(.wg-btn, .wg-chip) {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.vs-book button:hover {
+  color: var(--phosphor);
+}
+.vs-brief {
+  border-block: 1px solid var(--border-strong);
+  padding: 20px 0;
+}
+.vs-brief small {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+}
+
+.vs-owner {
+  display: grid;
+  grid-template-columns: minmax(6em, 1fr) 2fr 4em;
+  gap: 10px;
+  align-items: center;
+  font: 0.73rem var(--mono);
+  margin-block: 10px;
+  overflow-wrap: anywhere;
+}
+.vs-owner i {
+  height: 3px;
+  background: var(--border);
+}
+.vs-owner b {
+  display: block;
+  height: 100%;
+  background: var(--phosphor);
+  transition: width 440ms var(--settle);
+}
