@@ -40,6 +40,9 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm test
       - run: npm run build
+      - name: Check paused launch and worker outage on loopback
+        timeout-minutes: 3
+        run: node tests/probe-integration.mjs
       - run: npx playwright install --with-deps chromium
       - name: Browser checks
         env:
