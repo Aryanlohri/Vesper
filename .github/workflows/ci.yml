@@ -9,6 +9,23 @@ permissions:
   contents: read
 
 jobs:
+  probe-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exercise the packaged worker without network access
+        run: |
+          docker build -f service/Dockerfile -t vesper-probe:test .
+          export PROBE_SERVICE_KEY="$(openssl rand -hex 32)"
+          docker run -d --name probe --network none --read-only --cap-drop ALL \
+            --security-opt=no-new-privileges --pids-limit 64 --memory 192m --cpus 1 \
+            -e PROBE_SERVICE_KEY vesper-probe:test
+          trap 'docker rm -f probe' EXIT
+          docker exec -i probe node --input-type=module < tests/worker-container.mjs
+
   verify:
     runs-on: ubuntu-latest
     steps:
