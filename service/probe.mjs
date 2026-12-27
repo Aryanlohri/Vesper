@@ -30,7 +30,8 @@ if (process.argv[2] === '--once') {
   process.stdout.write(JSON.stringify({ status, data }));
 } else {
   const key = process.env.PROBE_SERVICE_KEY;
-  if (!key || key.length < 32) throw Error('Set a dedicated service key of at least 32 characters.');
+  if (!key || !/^[!-~]{32,512}$/.test(key))
+    throw Error('Set a dedicated service key of at least 32 characters.');
   const expected = Buffer.from('Bearer ' + key);
   let active = 0;
   const server = createServer(
@@ -38,6 +39,8 @@ if (process.argv[2] === '--once') {
     async (req, res) => {
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Type', 'application/json');
+      // Liveness only. No DNS lookup, target access or configuration disclosure.
+      if (req.method === 'GET' && req.url === '/healthz') return res.writeHead(204).end();
       const auth = Buffer.from(req.headers.authorization || '');
       if (
         req.method !== 'POST' ||
@@ -46,9 +49,17 @@ if (process.argv[2] === '--once') {
         !timingSafeEqual(auth, expected)
       )
         return res.writeHead(403).end('{}');
+      if (req.headers['content-encoding']) {
+        return res.writeHead(415).end('{}');
+      }
       if (active >= 8) return res.writeHead(503).end('{}');
       active++;
       const stop = new AbortController();
+      const deadline = setTimeout(() => {
+        stop.abort();
+        res.destroy();
+      }, 9500);
+      deadline.unref();
       res.on('close', () => stop.abort());
       try {
         const [status, data] = await measure(
@@ -59,6 +70,7 @@ if (process.argv[2] === '--once') {
       } catch {
         res.writeHead(400).end('{}');
       } finally {
+        clearTimeout(deadline);
         active--;
       }
     },

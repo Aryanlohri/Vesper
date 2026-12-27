@@ -27,6 +27,7 @@ for (let attempt = 0; attempt < 25; attempt++) {
   }
 }
 assert.ok(ready, 'Worker did not start');
+assert.equal((await fetch(new URL('/healthz',address))).status,204);
 assert.equal(await probe(process.env.PROBE_SERVICE_KEY, 'localhost'), 400);
 assert.equal(await probe(process.env.PROBE_SERVICE_KEY, 'x'.repeat(2049)), 400);
 console.log(

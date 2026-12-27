@@ -14,10 +14,20 @@ test('worker rejects unauthenticated requests, oversized bodies and private targ
   try {
     const [line] = await once(worker.stdout, 'data', { signal: AbortSignal.timeout(10000) });
     const address = 'http://127.0.0.1:' + Number(String(line).trim()) + '/measure';
+    const health = await fetch(new URL('/healthz', address));
+    assert.equal(health.status, 204);
+    assert.equal(await health.text(), '');
+    assert.equal(health.headers.get('cache-control'), 'no-store');
     const post = async (body: string, token = key) =>
       (await fetch(address, { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body })).status;
     assert.equal(await post('example.org', 'wrong'), 403);
     assert.equal(await post('localhost'), 400);
+    const compressed = await fetch(address, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Encoding': 'gzip' },
+      body: 'localhost',
+    });
+    assert.equal(compressed.status, 415);
     assert.equal(await post('x'.repeat(2100)), 400);
   } finally {
     worker.kill();
