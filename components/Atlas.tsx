@@ -6,20 +6,17 @@ import { ActivityStrip } from './ActivityStrip';
 import { Modal, Count } from './Instruments';
 import { notify } from '@/lib/feedback';
 
-type Snapshot = {
-  name: string;
-  time: number;
-  score: number;
-  grade: string;
-  bus: number;
-  activity: number[];
-  share: number;
-};
+import { snapshots, stored, type Snapshot } from '@/lib/notebook';
 export function Timeline({ data }: { data: RepoForensicsReport }) {
+  const [playing, play] = useState(false);
   const [items, set] = useState<Snapshot[]>([]),
     [idx, select] = useState(0);
   useEffect(() => {
-    const clear = () => set([]);
+    play(false);
+    const clear = () => {
+      set([]);
+      play(false);
+    };
     window.addEventListener('wg-history', clear);
     try {
       if (localStorage.getItem('wg:private') !== 'on') {
@@ -31,9 +28,11 @@ export function Timeline({ data }: { data: RepoForensicsReport }) {
           grade: data.readiness.grade,
           bus: data.busFactor.score,
           activity: data.hoursUtc,
+          days: data.graveyard.daysSincePush,
+          people: data.busFactor.contributors.slice(0, 6).map((c) => ({ name: c.login, share: c.sharePct })),
           share: data.busFactor.contributors[0]?.sharePct ?? 0,
         };
-        const saved: Snapshot[] = JSON.parse(localStorage.getItem('wg:snapshots') || '[]');
+        const saved = snapshots(stored('snapshots'));
         const next = [...saved.filter((x) => x.name !== name || x.time !== sample.time), sample].slice(-96);
         localStorage.setItem('wg:snapshots', JSON.stringify(next));
         const mine = next.filter((x) => x.name === name);
@@ -45,11 +44,25 @@ export function Timeline({ data }: { data: RepoForensicsReport }) {
     }
     return () => window.removeEventListener('wg-history', clear);
   }, [data]);
+  useEffect(() => {
+    if (!playing) return;
+    if (idx >= items.length - 1) {
+      play(false);
+      return;
+    }
+    const timer = window.setTimeout(() => select((n) => n + 1), 1600);
+    return () => clearTimeout(timer);
+  }, [idx, items.length, playing]);
   const s = items[idx];
   if (!s) return null;
   const change = s.score - items[0].score;
   return (
-    <details className="wg-panel atlas-time">
+    <details
+      className="wg-panel atlas-time"
+      onToggle={(e) => {
+        if (!e.currentTarget.open) play(false);
+      }}
+    >
       <summary>
         Investigation timeline · {items.length} local {items.length === 1 ? 'snapshot' : 'snapshots'}
       </summary>
@@ -74,17 +87,40 @@ export function Timeline({ data }: { data: RepoForensicsReport }) {
         </div>
       </div>
       {items.length > 1 ? (
-        <input
-          aria-label="Select saved scan"
-          type="range"
-          min="0"
-          max={items.length - 1}
-          value={idx}
-          onChange={(e) => select(+e.target.value)}
-        />
+        <>
+          <button
+            className="wg-btn wg-btn--sm"
+            onClick={() => {
+              if (idx === items.length - 1) select(0);
+              play(!playing);
+            }}
+          >
+            {playing ? 'Pause playback' : 'Play evolution'}
+          </button>
+          <input
+            aria-label="Select saved scan"
+            type="range"
+            min="0"
+            max={items.length - 1}
+            value={idx}
+            onChange={(e) => {
+              play(false);
+              select(+e.target.value);
+            }}
+          />
+        </>
       ) : (
         <p>Inspect again later to compare changes on this device.</p>
       )}
+      {s.people?.map((person) => (
+        <div className="vs-owner" key={person.name}>
+          <span>{person.name}</span>
+          <i>
+            <b style={{ width: Math.min(100, Math.max(0, person.share)) + '%' }} />
+          </i>
+          {person.share}%
+        </div>
+      ))}
       <ActivityStrip key={s.time} hoursUtc={s.activity} label="Snapshot activity · UTC" />
     </details>
   );
@@ -105,8 +141,13 @@ export function Atlas({ data }: { data: RepoForensicsReport | NightWatchReport }
     if (!ref.current) return;
     const svg = ref.current.cloneNode(true) as SVGSVGElement;
     svg.removeAttribute('class');
-    svg.querySelectorAll('[style]').forEach(el=>el.removeAttribute('style'));
-      if(download(name.replace('/', '-')+'-constellation.svg','svg',()=>new XMLSerializer().serializeToString(svg))) notify('Constellation exported');
+    svg.querySelectorAll('[style]').forEach((el) => el.removeAttribute('style'));
+    if (
+      download(name.replace('/', '-') + '-constellation.svg', 'svg', () =>
+        new XMLSerializer().serializeToString(svg),
+      )
+    )
+      notify('Constellation exported');
   }
   return (
     <>
