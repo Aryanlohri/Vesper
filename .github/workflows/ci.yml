@@ -28,7 +28,24 @@ jobs:
         env:
           WG_FIXTURE: '1'
         run: |
-          node --require ./tests/github-fixture.cjs node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3421 &
-          for i in {1..30}; do curl -fsS http://127.0.0.1:3421/ >/dev/null && break; sleep 1; done
-          node tests/ui.mjs
-          node tests/intro.mjs
+          # Give each suite a fresh, rate-limited server. Do not relax application limits for CI.
+          run_suite() (
+            export PORT="$1"
+            node --require ./tests/github-fixture.cjs node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$PORT" &
+            server=$!
+            trap 'kill "$server" 2>/dev/null || true' EXIT
+            for i in {1..30}; do
+              kill -0 "$server" || exit 1
+              if curl -fs --max-time 8 "http://127.0.0.1:$PORT/" >/dev/null; then
+                node "tests/$2.mjs"
+                exit $?
+              fi
+              sleep 1
+            done
+            echo "::error::Server readiness check failed"
+            exit 1
+          )
+          run_suite 3421 ui
+          run_suite 3422 intro
+          run_suite 3423 workspaces
+          run_suite 3424 visual
