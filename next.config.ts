@@ -10,6 +10,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: { '/api/probe': ['./service/probe.mjs', './lib/publicUrl.ts', './node_modules/ipaddr.js/**/*'] },
   poweredByHeader: false,
   async headers() {
     return [

@@ -29,3 +29,11 @@ If a credential is exposed, revoke the affected provider grant, replace credenti
 ## Data boundaries
 
 Private mode pauses new local investigation history and snapshots. Clear history removes both on that browser. It does not delete pinned repositories, browser navigation history or captured downloads. Raw diff and log handoffs use session storage and are removed when the receiving view reads them. Probe URLs reach the server and the target host. Never submit credentials or signed URLs. Redaction recognizes specific patterns only. Inspect exports before sharing.
+
+## Probe isolation
+
+Use Node 24. In a single-host install each request runs in a disposable child with no inherited environment and a 64 MiB JS heap limit. This shares host networking and filesystem access. Use the separate service on hosts without child process support and for network isolation.
+
+1. Build from the root with `docker build -f service/Dockerfile -t vesper-probe .`. Run as a non-root workload with a read-only filesystem, dropped capabilities, no service account token, a 192 MiB memory limit and one CPU. Supply only a dedicated random PROBE_SERVICE_KEY (at least 32 characters). Never mount app secrets or the host socket.
+2. Expose port 8787 only inside the private service network. Use the supplied Kubernetes policy with matching pod labels and an enforcing CNI. Adjust DNS selectors and exclude any additional cluster or host ranges. Verify public 80/443 and DNS work and private destinations are denied before routing traffic. The example blocks IPv6 egress.
+3. Configure the app with the same key, PROBE_SERVICE_URL set to the worker HTTPS origin, and REQUIRE_PROBE_SERVICE=1. Plain HTTP is limited to the loopback test endpoint and the private probe:8787 service alias. A missing key or worker failure will not retry on the app host. Rotate both ends together. DISABLE_PROBE=1 stops requests at the app.

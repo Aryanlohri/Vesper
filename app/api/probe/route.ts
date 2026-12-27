@@ -1,4 +1,5 @@
-import { probePublic, DestinationError } from '@/lib/publicUrl';
+import { measure } from '@/lib/probeClient';
+import { DestinationError } from '@/lib/publicUrl';
 import { audit, suspended } from '@/lib/policy';
 export type ProbeResult = {
   url: string;
@@ -39,7 +40,7 @@ export async function GET(req: Request) {
   if (active >= 8) return Response.json({ error: 'Probe capacity reached.' }, { status: 503 });
   active++;
   try {
-    const { original, res, bytes, ttfbMs, downloadMs, totalMs } = await probePublic(
+    const { original, res, bytes, ttfbMs, downloadMs, totalMs } = await measure(
       rawUrl,
       AbortSignal.any([req.signal, AbortSignal.timeout(8000)]),
     );
