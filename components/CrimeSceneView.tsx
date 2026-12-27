@@ -1,4 +1,5 @@
 'use client';
+import { download } from '@/lib/download';
 import {notify,copy} from '@/lib/feedback';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -168,13 +169,7 @@ export function CrimeSceneView() {
                 type="button"
                 className="wg-btn wg-btn--sm"
                 onClick={() => {
-                  const blob = new Blob([report.sarif], { type: 'application/json' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = 'vesper-findings.sarif.json';
-                  a.click();
-                  URL.revokeObjectURL(url);
+                  if(!download('vesper-findings.sarif.json','json',()=>report.sarif)) return;
                   notify('SARIF 2.1.0 report downloaded.');
                 }}
               >
@@ -184,7 +179,7 @@ export function CrimeSceneView() {
                 type="button"
                 className="wg-btn wg-btn--sm wg-btn--primary"
                 onClick={async () => {
-                  if(!await copy(report.markdown))return;
+                  if(!await copy(report.markdown,'markdown'))return;
                   notify('Redacted PR review markdown copied.');
                 }}
               >

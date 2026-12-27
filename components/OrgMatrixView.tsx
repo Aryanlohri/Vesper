@@ -1,4 +1,6 @@
 'use client';
+import { download } from '@/lib/download';
+import {csvRow} from '@/lib/exports';
 import {notify,copy} from '@/lib/feedback';
 
 import Link from 'next/link';
@@ -45,17 +47,7 @@ export function OrgMatrixView({
 
   const exportCsv = () => {
     const header = 'repo,language,stars,forks,open_issues,days_since_push,license,status';
-    const body = sorted.map(
-      (r) =>
-        `"${r.full_name}","${r.language ?? ''}",${r.stargazers_count},${r.forks_count},${r.open_issues_count},${r.daysSincePush},"${r.license ?? ''}","${r.status}"`,
-    );
-    const blob = new Blob([[header, ...body].join('\n')], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `vesper-org-${org}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    if(!download('vesper-org-'+org+'.csv','csv',()=>[header,...sorted.map(r=>csvRow([r.full_name,r.language ?? '',r.stargazers_count,r.forks_count,r.open_issues_count,r.daysSincePush,r.license ?? '',r.status]))].join('\r\n'))) return;
     notify('Organization matrix CSV exported.');
   };
 

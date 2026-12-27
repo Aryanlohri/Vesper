@@ -158,7 +158,7 @@ export function RepoForensicsView({
       `## README Badge`,
       `![Vesper Grade](${window.location.origin}/api/badge/${data.repo.full_name}?metric=grade)`,
     ].join('\n');
-    if(!await copy(md))return;
+    if(!await copy(md,'markdown'))return;
     notify('Full dossier Markdown copied.');
   };
 

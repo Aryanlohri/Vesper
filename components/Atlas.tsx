@@ -1,4 +1,5 @@
 'use client';
+import { download } from '@/lib/download';
 import { useState, useEffect, useRef } from 'react';
 import type { RepoForensicsReport, NightWatchReport } from '@/lib/github';
 import { ActivityStrip } from './ActivityStrip';
@@ -104,14 +105,8 @@ export function Atlas({ data }: { data: RepoForensicsReport | NightWatchReport }
     if (!ref.current) return;
     const svg = ref.current.cloneNode(true) as SVGSVGElement;
     svg.removeAttribute('class');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(
-      new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }),
-    );
-    a.download = name.replace('/', '-') + '-constellation.svg';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1200);
-    notify('Constellation exported');
+    svg.querySelectorAll('[style]').forEach(el=>el.removeAttribute('style'));
+      if(download(name.replace('/', '-')+'-constellation.svg','svg',()=>new XMLSerializer().serializeToString(svg))) notify('Constellation exported');
   }
   return (
     <>

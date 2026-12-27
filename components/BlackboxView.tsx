@@ -72,7 +72,7 @@ export function BlackboxView() {
                 type="button"
                 className="wg-btn wg-btn--sm wg-btn--primary"
                 onClick={async () => {
-                  if(!await copy(report.markdown))return;
+                  if(!await copy(report.markdown,'markdown'))return;
                   notify('Postmortem Markdown copied for Slack/GitHub.');
                 }}
               >

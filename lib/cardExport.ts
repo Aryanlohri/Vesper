@@ -1,3 +1,4 @@
+import { download } from '@/lib/download';
 import {redactSecrets} from './diffScan';
 export function downloadSvgCard({
   filename,
@@ -48,11 +49,5 @@ export function downloadSvgCard({
   <text x="64" y="438" fill="#6d7480" font-family="ui-monospace, monospace" font-size="13">VESPER · ORBITAL CODE FORENSICS</text>
 </svg>`;
 
-  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  download(filename,'svg',()=>svg);
 }

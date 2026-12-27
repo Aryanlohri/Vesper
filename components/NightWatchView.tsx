@@ -76,7 +76,7 @@ export function NightWatchView({
       `- **Peak chaos:** ${data.peakDay} @ ${String(data.peakHour).padStart(2, '0')}:00 UTC`,
       `- **Verdict:** ${data.roast}`,
     ].join('\n');
-    if(!await copy(md))return;
+    if(!await copy(md,'markdown'))return;
     notify('Roast card markdown copied.');
   };
 
