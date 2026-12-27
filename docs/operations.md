@@ -37,3 +37,9 @@ Use Node 24. In a single-host install each request runs in a disposable child wi
 1. Build from the root with `docker build -f service/Dockerfile -t vesper-probe .`. Run as a non-root workload with a read-only filesystem, dropped capabilities, no service account token, a 192 MiB memory limit and one CPU. Supply only a dedicated random PROBE_SERVICE_KEY (at least 32 characters). Never mount app secrets or the host socket.
 2. Expose port 8787 only inside the private service network. Use the supplied Kubernetes policy with matching pod labels and an enforcing CNI. Adjust DNS selectors and exclude any additional cluster or host ranges. Verify public 80/443 and DNS work and private destinations are denied before routing traffic. The example blocks IPv6 egress.
 3. Configure the app with the same key, PROBE_SERVICE_URL set to the worker HTTPS origin, and REQUIRE_PROBE_SERVICE=1. Plain HTTP is limited to the loopback test endpoint and the private probe:8787 service alias. A missing key or worker failure will not retry on the app host. Rotate both ends together. DISABLE_PROBE=1 stops requests at the app.
+
+## Visual checks
+
+Run the production build with the fixture server shown in .github/workflows/ci.yml. Each suite uses a fresh server to keep the normal per-client request budgets. Run `node tests/visual.mjs` to compare home and repository views against the reviewed 390, 768 and 1366 pixel references in Horizon and Paper. The suite fixes browser time, masks live timestamps, requests reduced motion and checks regions for shifts in average color. It also checks layout overflow, assets, heading type, accessible names and ARIA. This is a targeted check, not a full accessibility audit.
+
+For a deliberate redesign, run `node tests/visual.mjs --update` locally against the same fixture, inspect each screenshot, and commit the new baselines. CI does not write baselines.

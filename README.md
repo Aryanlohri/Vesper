@@ -52,6 +52,16 @@ Most developer diagnostics look like 2012 spreadsheets, bury insights behind log
 
 ---
 
+## Investigation workspaces
+
+Use Explore, Investigate, Compare or Practice to find an instrument. Each cover lists the observation window and a repeatable reference number. Expand **Analysis coverage** to see the source, limits and suggested follow-up. The number is a visual identifier, not a globally unique ID.
+
+Choose **Save to workspace** to collect report links and metrics. Create a workspace, add the current report, then save notes explicitly. Reopening a link runs the instrument again. Raw patches and logs are excluded. Review exported notes before sharing. In Dashboard, **Workspaces** reopens the collection and **Privacy center** manages data on this device and signed-in sessions.
+
+Pin repositories to see their latest stored observations in **Morning briefing**. Revisit a dossier to record another snapshot, then open **Investigation timeline** and play the changes. The moon legend explains brightness, contributor markers and ownership risk. No scheduled background scans take place.
+
+See [worker isolation and deployment](docs/operations.md#probe-isolation) before enabling live probes in production.
+
 ## The Flow
 
 ```text
@@ -110,7 +120,7 @@ Every **Repository Dossier** (`/repo/[owner]/[repo]`) also includes:
 
 ## Getting Started
 
-Requires **Node.js 20.9+** (Node 22+ recommended for native TypeScript stripping in `npm test`).
+Use **Node.js 24** for the app, standalone probe worker and native TypeScript tests.
 
 ```bash
 git clone https://github.com/Aryanlohri/Vesper.git
