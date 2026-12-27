@@ -1,4 +1,5 @@
 'use client';
+import {RepoEvidence} from './Dossier';
 import {Atlas,Timeline} from './Atlas';
 import {Count} from './Instruments';
 import {notify,copy} from '@/lib/feedback';
@@ -117,7 +118,9 @@ export function RepoForensicsView({
     ];
   }, [data, tab]);
 
+  const [direction,move]=useState(1);
   const handleTab = (next: RepoTab) => {
+    move(TABS.findIndex(t=>t.id===next)<TABS.findIndex(t=>t.id===tab)?-1:1);
     setTab(next);
     playTick(640, 0.03, 0.02);
     if (typeof window !== 'undefined') {
@@ -170,7 +173,7 @@ export function RepoForensicsView({
   };
 
   return (
-    <main className="wg-page">
+    <main className="wg-page" data-slide={direction}>
       <div className="wg-panel no-print">
         <div className="wg-inline-form">
           <form onSubmit={handleLoad} className="wg-inline-form" style={{ flex: 1 }}>
@@ -245,6 +248,7 @@ export function RepoForensicsView({
             </div>
           )}
 
+          <RepoEvidence data={data} lens={tab}/>
           <section className="wg-page__hero">
             <div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -309,7 +313,10 @@ export function RepoForensicsView({
             <div className="wl-moon-inline">
               <Moon
                 variant="full"
-                markers={markers}
+                health={{readiness:data.readiness.score,dormant:data.graveyard.daysSincePush>90||data.repo.archived,concentrated:data.busFactor.score===1}}
+                markers={tab==='bus'?markers:[...markers,...data.busFactor.contributors.slice(0,6).map((c,i)=>({
+                  angle:.32+i*Math.PI/3,color:'#d8b584',size:.8+c.sharePct/100,label:'@'+c.login+' · '+c.sharePct+'%'
+                }))]}
                 progress={data.readiness.score / 100}
                 alert={
                   (tab === 'bus' && data.busFactor.score <= 1) ||
@@ -319,6 +326,9 @@ export function RepoForensicsView({
             </div>
           </section>
 
+          <details className="vs-key"><summary>Moon legend · {data.readiness.score}/100 readiness</summary>
+          <p>Brightness follows readiness. Archived repositories and those without a push for more than 90 days are dimmed. A hairline fault marks a bus factor of one. Gold satellites show up to six leading contributors alongside the current lens markers. In Ownership, all markers represent contributors.</p>
+          <p>{data.busFactor.contributors.slice(0,6).map(c=>'@'+c.login+' '+c.sharePct+'%').join(' · ')||'No contributor data'}</p></details>
           {showFormula && (
             <section className="wg-panel">
               <h2 className="wg-panel__title">Transparent Readiness Grade Formula</h2>

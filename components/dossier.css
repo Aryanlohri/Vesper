@@ -1,0 +1,73 @@
+.vs-dossier {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-block: 1px solid var(--border-strong);
+  padding: 18px 0 12px;
+}
+.vs-cover {
+  display: grid;
+  grid-template-columns: clamp(94px, 14vw, 158px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(14px, 3vw, 36px);
+}
+.vs-plate {
+  width: 100%;
+  color: var(--phosphor);
+}
+.vs-cover h2 {
+  font: 400 clamp(1.8rem, 3.3vw, 3rem)/1.06 var(--font-heading);
+  margin: 6px 0;
+  letter-spacing: -0.025em;
+}
+.vs-cover small,
+.vs-evidence summary {
+  font: 0.73rem/1.6 var(--mono);
+  color: var(--text-secondary);
+}
+.vs-evidence summary {
+  cursor: pointer;
+  padding-block: 10px;
+}
+.vs-evidence p {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  max-width: 76ch;
+  margin: 0.45em 0;
+}
+.vs-evidence article {
+  border-top: 1px solid var(--border);
+  padding: 16px 0;
+  margin-top: 10px;
+}
+.vs-evidence b {
+  font: 0.7rem var(--mono);
+  color: var(--phosphor);
+  margin-right: 8px;
+  text-transform: uppercase;
+}
+@media (max-width: 680px) {
+  .vs-cover {
+    grid-template-columns: minmax(0, 1fr) 82px;
+  }
+  .vs-plate {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .vs-cover > div:first-of-type {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .vs-cover > div:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media print {
+  .vs-dossier {
+    break-inside: avoid;
+  }
+  .vs-evidence > p,
+  .vs-evidence article {
+    display: block;
+  }
+}

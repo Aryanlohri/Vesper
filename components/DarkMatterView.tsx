@@ -1,4 +1,5 @@
 'use client';
+import {Dossier} from './Dossier';
 import {notify,copy} from '@/lib/feedback';
 
 import Link from 'next/link';
@@ -175,6 +176,7 @@ export function DarkMatterView() {
 
       {result && (
         <>
+          <Dossier lens="probe" href={'/dark-matter?url='+encodeURIComponent(result.url)} subject={new URL(result.url).hostname} sample={(runSamples.length||1)+' request(s) · '+result.bytes+' sampled bytes'} metric={result.totalMs+' ms · Grade '+result.grade} source="Server-side measurements, capped at 512 KiB per response. Headers describe the final response. The grade is a heuristic." advice={result.securityHeaders.filter(h=>!h.present).map(h=>[h.name+' absent','The final response omits this browser policy.','Review the suggested configuration below and test it in staging.'])}/>
           <section className="wg-page__hero">
             <div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

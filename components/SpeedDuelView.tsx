@@ -1,4 +1,5 @@
 'use client';
+import {Dossier} from './Dossier';
 import {Duel} from './Instruments';
 
 import { useCallback, useEffect, useState } from 'react';
@@ -73,6 +74,7 @@ export function SpeedDuelView() {
 
       {resA && resB && faster && slower && (
         <>
+          <Dossier lens="speed" href={'/speed-duel?'+new URLSearchParams({a:resA.url,b:resB.url})} subject={new URL(resA.url).hostname+' / '+new URL(resB.url).hostname} sample="One request per target" metric={resA.totalMs+' ms / '+resB.totalMs+' ms'} source="A single pair of server-side observations. Route, cache state and location can change the result." advice={[['Observed spread of '+Math.abs(resA.totalMs-resB.totalMs)+' ms','Single runs can vary.','Repeat under comparable conditions before changing infrastructure.']]}/>
           <section className="wg-page__hero obs-duel-head">
             <div>
               <span className="wg-badge wg-badge--mint">08 · Speed Duel</span>

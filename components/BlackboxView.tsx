@@ -1,4 +1,5 @@
 'use client';
+import {Dossier} from './Dossier';
 import {notify,copy} from '@/lib/feedback';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -36,7 +37,8 @@ export function BlackboxView() {
 
   return (
     <main className="wg-page">
-      <section className="wg-page__hero">
+      {report&&<Dossier lens="log" subject="Incident record" sample={raw.split('\n').length+' lines · '+report.blameFiles.length+' candidate frames'} metric={report.severity+' severity'} source="Parsed in this browser. Stack frames are observed. Severity and cause are inferred and require reproduction." advice={[[report.title,report.rootCause,report.checklist[0]||'Confirm with a minimal reproduction.']]}/>}
+          <section className="wg-page__hero">
         <div>
           <span className="wg-badge wg-badge--coral">09 · Blackbox · 100% Local</span>
           <h1 className="wg-page__title">

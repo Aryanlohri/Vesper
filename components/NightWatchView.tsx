@@ -1,4 +1,5 @@
 'use client';
+import {Dossier} from './Dossier';
 import {Atlas} from './Atlas';
 import {Count} from './Instruments';
 import {notify,copy} from '@/lib/feedback';
@@ -133,6 +134,7 @@ export function NightWatchView({
 
       {data && (
         <>
+          <Dossier lens="night" subject={'@'+data.user.login} sample={data.analyzedCommits+' commits · '+data.reposScanned+' repositories'} metric={data.afterMidnightPct+'% after midnight UTC'} source="Public GitHub commits only. Activity uses UTC and cannot establish a contributor’s local working hours." advice={[[data.afterMidnightPct+'% in the overnight window','Time zones can shift a peak by several hours.','Compare the activity strip with the team’s working time zone.']]}/>
           <section className="wg-page__hero">
             <div>
               <span className="wg-badge wg-badge--phosphor">01 · Night Watch</span>

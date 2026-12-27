@@ -240,6 +240,7 @@ export type MoonProps = {
   pointerLight?: boolean;
   /** Play a subtle 1.1s radial stipple assembly animation on mount. */
   introAssemble?: boolean;
+  health?: { readiness:number; dormant:boolean; concentrated:boolean };
   onReady?: () => void;
   /** Optional 0..1 progress arc painted along the orbital ring (timers, countdowns, races). */
   progress?: number;
@@ -281,6 +282,7 @@ export function Moon({
   paused=false,
   pointerLight = false,
   introAssemble = false,
+  health,
   onReady,
   progress,
   progressB,
@@ -291,6 +293,7 @@ export function Moon({
 }: MoonProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const grabRef = useRef<HTMLDivElement>(null);
+  const healthRef=useRef(health);
   const alertRef = useRef(alert);
   const progressRef = useRef(progress);
   const progressBRef = useRef(progressB);
@@ -312,8 +315,9 @@ export function Moon({
   }, [progressB]);
 
   useEffect(() => {
+    healthRef.current=health;
     markersRef.current = markers;invalidate.current();
-  }, [markers,progress,progressB,alert]);
+  }, [markers,progress,progressB,alert,health]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -330,7 +334,7 @@ export function Moon({
     let reducedMotion=reduce(),visible=false;
     function redraw(){
       reducedMotion=reduce();cancelAnimationFrame(rafId);
-      if(visible)rafId=requestAnimationFrame(render);
+      if(visible&&!document.hidden)rafId=requestAnimationFrame(render);
     }
 
     invalidate.current=()=>{if(reducedMotion)redraw()};
@@ -343,6 +347,7 @@ export function Moon({
     let lastX = 0;
     let lastY = 0;
     let rafId = 0;
+    let stride=1, slow=0, fast=0;
     let lastTime = performance.now();
     const mountTime = performance.now();
 
@@ -575,7 +580,17 @@ export function Moon({
     }
 
     function render(now: number) {
-      if (!canvas || !ctx) return;
+      if (!canvas || !ctx || document.hidden || !visible) return;
+      const elapsed=now-lastTime;
+      if (!reducedMotion && elapsed>0 && elapsed<250) {
+        slow=elapsed>27?slow+1:Math.max(0,slow-1);
+        fast=elapsed<21?fast+1:0;
+        if(slow>=16){stride=Math.min(3,stride+1);slow=0}
+        if(fast>=100){stride=Math.max(1,stride-1);fast=0}
+      }
+      const state=healthRef.current;
+      const light=state?(0.52+0.48*state.readiness/100)*(state.dormant?0.66:1):1;
+      const step=reducedMotion?1:stride;
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
@@ -688,7 +703,7 @@ export function Moon({
           : 1;
       const introEased = 1 - Math.pow(1 - introProgress, 3);
 
-      for (let i = 0; i < samples.length; i++) {
+      for (let i = 0; i < samples.length; i+=step) {
         const s = samples[i];
         const x1 = s.x * cosY + s.z * sinY;
         const z1 = -s.x * sinY + s.z * cosY;
@@ -764,10 +779,10 @@ export function Moon({
           if (introEased < sweep) continue;
         }
 
-        const clamped = Math.min(1, lum + boost * 0.12) * (0.35 + 0.65 * introEased);
+        const clamped = Math.min(1, lum * light + boost * 0.12) * (0.35 + 0.65 * introEased);
         const px = cx + x1 * R;
         const py = cy - y2 * R;
-        const dotR = maxDotR * (0.3 + Math.pow(clamped, 0.78) * 0.74);
+        const dotR = maxDotR * Math.sqrt(step) * (0.3 + Math.pow(clamped, 0.78) * 0.74);
 
         const bucket = Math.min(pal.dots.length - 1, Math.floor(clamped * pal.dots.length));
         buckets[bucket].push(px, py, dotR);
@@ -788,6 +803,18 @@ export function Moon({
         ctx.fill();
       }
 
+      if(state?.concentrated){
+        // Hairline fault branches across the lit face when ownership is concentrated.
+        ctx.save();
+        ctx.translate(cx,cy);
+        ctx.scale(R,R);
+        ctx.beginPath();
+        ctx.moveTo(-.58,-.8);
+        for(const [x,y] of [[-.42,-.61],[-.45,-.5],[-.23,-.32],[-.26,-.27],[-.08,-.04],[-.12,.14],[.06,.38]])ctx.lineTo(x,y);
+        ctx.moveTo(-.23,-.32);ctx.lineTo(-.08,-.36);ctx.lineTo(.04,-.29);
+        ctx.strokeStyle=activeTheme==='paper'?'#713f2e':'#f3bc91';
+        ctx.globalAlpha=.8;ctx.lineWidth=.012;ctx.stroke();ctx.restore();
+      }
       // 4. Crisp luminous limb arc
       ctx.save();
       const arcGrad = ctx.createLinearGradient(cx - R, cy + R * 0.3, cx + R * 0.5, cy - R);
@@ -909,8 +936,10 @@ export function Moon({
 
     const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;redraw()});
     observer.observe(canvas);
+    document.addEventListener('visibilitychange',redraw);
     motion.addEventListener('change',redraw);
     return () => {
+      document.removeEventListener('visibilitychange',redraw);
       invalidate.current=()=>{};observer.disconnect();motion.removeEventListener('change',redraw);
       cancelAnimationFrame(rafId);
       ro.disconnect();

@@ -1,4 +1,5 @@
 'use client';
+import {Dossier} from './Dossier';
 import { download } from '@/lib/download';
 import {notify,copy} from '@/lib/feedback';
 
@@ -8,6 +9,16 @@ import { SAMPLE_DIFF, scanGitDiff } from '@/lib/diffScan';
 import { useTone } from './ToneContext';
 import { Moon, type MoonMarker } from './Moon';
 
+const actions: Record<string,string> = {
+ WG001:'Remove the value from the patch. Rotate any exposed credential and load it from a secret store.',
+ WG002:'Use a structured parser and an explicit allowlist of supported operations.',
+ WG003:'Prefer a text node or use an audited sanitizer for required markup.',
+ WG004:'Handle the expected failure explicitly and surface unexpected errors without sensitive details.',
+ WG005:'Narrow the input type and add a test for invalid data.',
+ WG006:'Remove debug output and check logs for private values.',
+ WG007:'Assign a follow-up owner and record the expected behavior.',
+ WG008:'Verify the deleted paths and run regression tests before merging.'
+};
 export function CrimeSceneView() {
   const sp = useSearchParams();
   const { tone, toggleTone } = useTone();
@@ -103,7 +114,8 @@ export function CrimeSceneView() {
       {error && <div className="wg-error">{error}</div>}
 
       {report && (
-        <section className="wg-page__hero">
+        <><Dossier lens="diff" subject="Change review" sample={report.filesChanged+' files · '+report.skippedFiles+' skipped'} metric={report.findings.length+' findings'} source="Local rules examine the supplied patch. Unchanged code, ignored files and runtime behavior remain outside this review." advice={report.findings.slice(0,5).map(f=>[f.rule+' · '+f.file+' L'+f.line,f.executive,actions[f.ruleId]])}/>
+          <section className="wg-page__hero">
           <div>
             <span className="wg-badge wg-badge--amber">10 · PR Crime Scene</span>
             <h1 className="wg-page__title">
@@ -146,7 +158,7 @@ export function CrimeSceneView() {
               alert={report.recklessnessScore >= 55}
             />
           </div>
-        </section>
+        </section></>
       )}
 
       <section className="wg-panel">
@@ -264,6 +276,7 @@ export function CrimeSceneView() {
                   <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                     {tone === 'executive' ? f.executive : f.roast}
                   </span>
+                  <p><strong>Next step</strong> {actions[f.ruleId]}</p>
                 </div>
               ))
             )}

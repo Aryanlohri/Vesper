@@ -1,4 +1,5 @@
 'use client';
+import {Dossier} from './Dossier';
 import {Duel} from './Instruments';
 
 import { useState } from 'react';
@@ -74,6 +75,7 @@ export function OrbitWarView({
 
       {sideA && sideB && (
         <>
+          <Dossier lens="war" subject={sideA.label+' / '+sideB.label} sample={'2 '+(sideA.kind==='user'?'profiles':'repositories')} metric={sideA.metrics.length+' metrics per side'} source="Public GitHub samples. Each metric measures a different property. Relative scores depend on the two subjects selected."/>
           <section className="wg-page__hero obs-duel-head">
             <div>
               <span className="wg-badge wg-badge--amber">04 · Orbit War</span>

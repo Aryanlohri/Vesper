@@ -18,7 +18,7 @@ import {
 import { readHistory } from '@/lib/history';
 import './notebook.css';
 
-export function Notebook({ report }: { report?: { label: string; metric: string } }) {
+export function Notebook({ report }: { report?: { label: string; metric: string; href?:string } }) {
   const [open, toggle] = useState(false);
   return (
     <>
@@ -33,7 +33,7 @@ export function Notebook({ report }: { report?: { label: string; metric: string 
     </>
   );
 }
-function Editor({ report, close }: { report?: { label: string; metric: string }; close: () => void }) {
+function Editor({ report, close }: { report?: { label: string; metric: string; href?:string }; close: () => void }) {
   const [items, set] = useState(() => books(stored('workspaces')));
   const [index, choose] = useState(0);
   const [name, rename] = useState('');
@@ -120,7 +120,7 @@ function Editor({ report, close }: { report?: { label: string; metric: string };
             {report && (
               <button
                 className="wg-btn wg-btn--primary wg-btn--sm"
-                onClick={() => add(report.label, location.pathname + location.search, report.metric)}
+                onClick={() => add(report.label, report.href??(location.pathname + location.search), report.metric)}
               >
                 Add current report
               </button>

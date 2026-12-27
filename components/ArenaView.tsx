@@ -1,4 +1,5 @@
 'use client';
+import {Dossier} from './Dossier';
 
 import { useEffect, useState } from 'react';
 import { ARENA_BUGS } from '@/lib/arenaBugs';
@@ -117,7 +118,8 @@ export function ArenaView() {
 
   return (
     <main className="wg-page">
-      <section className="wg-page__hero">
+      <Dossier lens="arena" subject={bug.category} sample="One practice exercise" metric={bug.severity+' severity'} source="Curated example. Severity is assigned to the exercise. No project files are analyzed."/>
+          <section className="wg-page__hero">
         <div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <span className="wg-badge wg-badge--mint">11 · Zero-Day Orbit</span>

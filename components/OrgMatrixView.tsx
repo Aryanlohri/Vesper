@@ -1,4 +1,5 @@
 'use client';
+import {Dossier} from './Dossier';
 import { download } from '@/lib/download';
 import {csvRow} from '@/lib/exports';
 import {notify,copy} from '@/lib/feedback';
@@ -90,6 +91,7 @@ export function OrgMatrixView({
 
       {rows.length > 0 && (
         <>
+          <Dossier lens="org" subject={org} sample={rows.length+' public repositories'} metric={activeCount+' active'} source="Recently updated public repositories from GitHub. Activity is inferred from push dates. Private repositories are excluded." advice={rows.some(r=>r.status==='Stale')?[[rows.filter(r=>r.status==='Stale').length+' marked stale','Infrequent updates can hide support gaps.','Sort by last push and confirm maintainers before adopting a dependency.']]:[]}/>
           <section className="wg-panel">
             <span className="lp-kicker">Organization Health Matrix</span>
             <h1 className="wg-page__title" style={{ margin: '6px 0 0' }}>
