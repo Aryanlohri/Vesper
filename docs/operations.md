@@ -32,6 +32,8 @@ Private mode pauses new local investigation history and snapshots. Clear history
 
 ## Probe isolation
 
+For Vercel, follow the [staged worker rollout](vercel-probe.md). The service requires an HTTPS origin on Vercel. Keep probes paused until the gateway and outbound network rules have been verified.
+
 Use Node 24. In a single-host install each request runs in a disposable child with no inherited environment and a 64 MiB JS heap limit. This shares host networking and filesystem access. Use the separate service on hosts without child process support and for network isolation.
 
 1. Build from the root with `docker build -f service/Dockerfile -t vesper-probe .`. Run as a non-root workload with a read-only filesystem, dropped capabilities, no service account token, a 192 MiB memory limit and one CPU. Supply only a dedicated random PROBE_SERVICE_KEY (at least 32 characters). Never mount app secrets or the host socket.
