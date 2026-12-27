@@ -1,3 +1,4 @@
+import { probeConfig } from './probeConfig.ts';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { parsePublicUrl, DestinationError, type probePublic } from './publicUrl.ts';
@@ -13,16 +14,32 @@ function decode(status: number, body: string): Result {
   return result;
 }
 
+async function workerBody(response: Response) {
+  const reader = response.body?.getReader();
+  if (!reader) throw Error('Worker response missing');
+  let bytes = 0;
+  const decoder = new TextDecoder();
+  let text = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) return text + decoder.decode();
+      bytes += value.byteLength;
+      if (bytes > 131072) throw Error('Worker response exceeds limit');
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+
 export async function measure(input: string, signal: AbortSignal): Promise<Result> {
   const target = parsePublicUrl(input).href;
   if (target.length > 2048) throw new DestinationError();
-  const endpoint = process.env.PROBE_SERVICE_URL,
-    key = process.env.PROBE_SERVICE_KEY;
-  if (endpoint || key || process.env.REQUIRE_PROBE_SERVICE === '1') {
-    if (!endpoint || !key || key.length < 32) throw Error('Probe service not configured');
-    const url = new URL(endpoint);
-    if (url.protocol !== 'https:' && !['http://127.0.0.1:8787', 'http://probe:8787'].includes(url.origin))
-      throw Error('Invalid worker origin');
+  const config = probeConfig();
+  if (config.mode === 'unavailable') throw Error('Probe service not configured');
+  if (config.mode === 'service') {
+    const { origin: url, key } = config;
     const response = await fetch(new URL('/measure', url), {
       method: 'POST',
       body: target,
@@ -31,7 +48,9 @@ export async function measure(input: string, signal: AbortSignal): Promise<Resul
       cache: 'no-store',
       signal,
     });
-    return decode(response.status, await response.text());
+    const result = decode(response.status, await workerBody(response));
+    if (result.original !== target) throw Error('Unexpected worker result');
+    return result;
   }
   // Single-host installs use a short-lived process with an empty environment.
   return new Promise((resolve, reject) => {

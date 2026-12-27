@@ -1,3 +1,4 @@
+import { probeConfig } from '@/lib/probeConfig';
 import { suspended } from '@/lib/policy';
 import { configured } from '@/lib/sessions';
 import { get } from '@/lib/store';
@@ -24,7 +25,11 @@ export async function GET() {
   const github = suspended('github') ? 'Suspended' : !store ? 'Unavailable' : upstream;
   return Response.json({
     'GitHub intelligence': github,
-    'Website probes': suspended('probe') ? 'Suspended' : store ? 'Enabled' : 'Unavailable',
+    'Website probes': suspended('probe')
+      ? 'Suspended'
+      : store && probeConfig().mode !== 'unavailable'
+        ? 'Enabled'
+        : 'Unavailable',
     'GitHub sign-in': configured() ? (store ? 'Enabled' : 'Unavailable') : 'Off',
     'Local analysis': 'Available',
   });

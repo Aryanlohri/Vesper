@@ -1,3 +1,4 @@
+import { probeConfig } from '@/lib/probeConfig';
 import { measure } from '@/lib/probeClient';
 import { DestinationError } from '@/lib/publicUrl';
 import { audit, suspended } from '@/lib/policy';
@@ -37,6 +38,9 @@ export async function GET(req: Request) {
     return Response.json({ error: 'Missing ?url= parameter.' }, { status: 400 });
   }
 
+  if (probeConfig().mode === 'unavailable') {
+    return Response.json({ error: 'Website probes are temporarily unavailable.' }, { status: 503 });
+  }
   if (active >= 8) return Response.json({ error: 'Probe capacity reached.' }, { status: 503 });
   active++;
   try {
