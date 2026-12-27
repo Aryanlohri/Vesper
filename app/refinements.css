@@ -1,0 +1,172 @@
+/* Shared, theme-relative surface and motion scales. */
+:root {
+  --vs-base: var(--bg);
+  --vs-panel: color-mix(in srgb, var(--bg), var(--text) 3%);
+  --vs-float: color-mix(in srgb, var(--bg) 94%, transparent);
+  --vs-press: 90ms;
+  --vs-hover: 160ms;
+  --vs-menu: 220ms;
+  --vs-tab: 280ms;
+  --vs-sheet: 340ms;
+  --vs-route: 480ms;
+  --vs-reveal: 940ms;
+  --vs-display: clamp(2.1rem, 3vw + 0.85rem, 4.25rem);
+  --vs-metric: clamp(1.35rem, 1.3vw + 0.85rem, 2.35rem);
+}
+body {
+  background-color: var(--vs-base);
+}
+:is(.wg-page, .dash-hero-grid) :is(.wg-panel, .wg-stat, .wg-page__hero) {
+  background-color: var(--vs-panel);
+  border-color: var(--border);
+}
+.obs-modal[open],
+.wg-nav-shell.is-scrolled .wg-nav-dock,
+.wg-mobile-dock {
+  background-color: var(--vs-float);
+  backdrop-filter: blur(20px);
+}
+.wg-page,
+.dash-shell,
+.auth-shell {
+  animation-duration: var(--vs-route);
+}
+html[data-direction='back'] :is(.wg-page, .dash-shell, .auth-shell) {
+  animation-name: vs-back;
+}
+@keyframes vs-back {
+  from {
+    opacity: 0.2;
+    translate: 0 -8px;
+  }
+}
+.obs-modal[open],
+.obs-modal[open] .obs-sheet {
+  animation-duration: var(--vs-sheet);
+}
+.wg-btn,
+.wg-tab,
+.wg-nav__link,
+.wg-chip {
+  transition-duration: var(--vs-hover);
+}
+.wg-btn:active,
+.wg-chip:active {
+  transition-duration: var(--vs-press);
+}
+.wg-intro__svg:not(.is-ready) {
+  --sweep-time: var(--vs-reveal);
+}
+.vs-directory {
+  display: grid;
+  animation: develop var(--vs-menu) var(--settle);
+}
+.vs-directory a {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 6px;
+  border-top: 1px solid var(--border);
+  font: 400 1.65rem/1.05 var(--font-heading);
+  transition:
+    color var(--vs-hover),
+    padding-inline var(--vs-hover);
+}
+.vs-directory a:hover {
+  padding-inline: 10px;
+  color: var(--phosphor);
+}
+.vs-directory small {
+  margin-left: auto;
+  text-align: right;
+  font: 0.7rem var(--mono);
+  color: var(--text-muted);
+}
+.wg-nav-pills button,
+.wg-mobile-dock button {
+  border: 0;
+  cursor: pointer;
+  font-family: var(--font-sans);
+}
+.wg-mobile-dock button:not(.is-active) {
+  background: none;
+}
+.wg-page__hero h1.wg-page__title,
+.wg-grade-hero .wg-page__title {
+  font-size: var(--vs-display);
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+  word-break: normal !important;
+  text-wrap: balance;
+}
+.wg-page :is(.wg-grade-hero, .wg-page__hero, .wg-stats, .wg-two-col, .wg-panel__head) > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wg-grade-hero,
+.wg-stat {
+  container-type: inline-size;
+}
+.wg-grade-hero h1.wg-page__title {
+  font-size: clamp(1.55rem, 6.6cqi, 3.8rem);
+}
+.wg-stat__value {
+  font-size: var(--vs-metric);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@supports (font-size: 1cqi) {
+  .wg-stat__value {
+    font-size: clamp(1.2rem, 13cqi, 2.35rem);
+  }
+}
+.vs-key {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.65;
+  max-width: 75ch;
+}
+.vs-key summary {
+  cursor: pointer;
+  font: 0.75rem var(--mono);
+}
+.wg-page[data-slide] [data-lens] {
+  animation: vs-lens var(--vs-tab) var(--settle);
+}
+.wg-page[data-slide='-1'] {
+  --vs-entry: -10px;
+}
+@keyframes vs-lens {
+  from {
+    opacity: 0.2;
+    translate: var(--vs-entry, 10px) 0;
+  }
+}
+@media (max-width: 960px) {
+  .wg-mobile-dock {
+    max-width: calc(100vw - 16px);
+    gap: 0;
+  }
+  .wg-mobile-dock .wg-mobile-dock__item {
+    padding: 10px clamp(5px, 1.75vw, 12px);
+    font-size: clamp(0.68rem, 2.95vw, 0.78rem);
+    white-space: nowrap;
+    min-width: 0;
+  }
+}
+@media (max-width: 540px) {
+  .dash-header > div,
+  .wg-panel__head,
+  .wg-grade-hero {
+    flex-wrap: wrap;
+  }
+  .vs-cover .obs-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+}

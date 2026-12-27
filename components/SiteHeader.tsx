@@ -7,16 +7,43 @@ import { CommandPalette } from './CommandPalette';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { isSoundEnabled, playTick, setSoundEnabled } from '@/lib/sound';
 
+import { MODULES } from '@/lib/router';
+import { Modal, Glyph } from './Instruments';
 const NAV = [
-  { href: '/dashboard', label: 'Dashboard', match: '/dashboard' },
-  { href: '/night-watch/torvalds', label: 'Night Watch', match: '/night-watch' },
-  { href: '/dark-matter', label: 'Dark Matter', match: '/dark-matter' },
-  { href: '/crime-scene', label: 'Crime Scene', match: '/crime-scene' },
-  { href: '/arena', label: 'Arena', match: '/arena' },
+  { name: 'Explore', paths: ['/dashboard', '/night-watch', '/org'], ids: ['01'] },
+  {
+    name: 'Investigate',
+    paths: ['/repo', '/blackbox', '/crime-scene'],
+    ids: ['02', '03', '05', '06', '09', '10'],
+  },
+  { name: 'Compare', paths: ['/war', '/speed-duel', '/dark-matter'], ids: ['04', '07', '08'] },
+  { name: 'Practice', paths: ['/arena'], ids: ['11'] },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const [group, choose] = useState<(typeof NAV)[number]>();
+  const active = NAV.find((g) => g.paths.some((p) => pathname.startsWith(p)));
+  const buttons = (mobile: boolean) =>
+    NAV.map((item) => (
+      <button
+        key={item.name}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={group === item}
+        className={
+          mobile
+            ? 'wg-mobile-dock__item' + (active === item ? ' is-active' : '')
+            : 'wg-nav__link' + (active === item ? ' wg-nav__link--active' : '')
+        }
+        onClick={() => {
+          playTick(620, 0.03, 0.02);
+          choose(item);
+        }}
+      >
+        {item.name}
+      </button>
+    ));
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
@@ -25,11 +52,16 @@ export function SiteHeader() {
   const isHome = pathname === '/';
 
   useEffect(() => {
-    const sync=()=>setSoundOn(isSoundEnabled());sync();window.addEventListener('wg-sound',sync);
+    const sync = () => setSoundOn(isSoundEnabled());
+    sync();
+    window.addEventListener('wg-sound', sync);
     const onScroll = () => setScrolled(window.scrollY > 36);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {window.removeEventListener('scroll', onScroll);window.removeEventListener('wg-sound',sync)};
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wg-sound', sync);
+    };
   }, []);
 
   // Fluid sliding active pill indicator inside the floating nav dock
@@ -37,7 +69,7 @@ export function SiteHeader() {
     const navEl = navRef.current;
     const pillEl = pillRef.current;
     if (!navEl || !pillEl) return;
-    const active = navEl.querySelector<HTMLAnchorElement>('.wg-nav__link--active');
+    const active = navEl.querySelector<HTMLElement>('.wg-nav__link--active');
     if (!active) {
       pillEl.style.opacity = '0';
       return;
@@ -56,29 +88,18 @@ export function SiteHeader() {
 
   return (
     <>
-      <div className={`wg-nav-shell${isHome && !scrolled ? ' is-top-home' : ''}${scrolled ? ' is-scrolled' : ''}`}>
+      <div
+        className={`wg-nav-shell${isHome && !scrolled ? ' is-top-home' : ''}${scrolled ? ' is-scrolled' : ''}`}
+      >
         <header className="wg-nav-dock">
-          <Link prefetch={false}
-            href="/"
-            className="wg-nav__brand"
-            onClick={() => playTick(520, 0.03, 0.02)}
-          >
+          <Link prefetch={false} href="/" className="wg-nav__brand" onClick={() => playTick(520, 0.03, 0.02)}>
             <span className="wg-nav__dot" aria-hidden="true" />
             <span className="wg-display">Vesper</span>
           </Link>
 
           <nav ref={navRef} className="wg-nav-pills" aria-label="Primary">
             <span ref={pillRef} className="wg-nav-pill-slider" aria-hidden="true" />
-            {NAV.map((item) => (
-              <Link prefetch={false}
-                key={item.match}
-                href={item.href}
-                onClick={() => playTick(620, 0.03, 0.02)}
-                className={`wg-nav__link${pathname.startsWith(item.match) ? ' wg-nav__link--active' : ''}`}
-              >
-                {item.label}
-              </Link>
-            ))}
+            {buttons(false)}
           </nav>
 
           <div className="wg-nav-actions">
@@ -90,13 +111,31 @@ export function SiteHeader() {
               title={soundOn ? 'Sound on' : 'Sound muted'}
             >
               {soundOn ? (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d="M11 5 6 9H2v6h4l5 4V5Z" />
                   <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
                   <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
                 </svg>
               ) : (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d="M11 5 6 9H2v6h4l5 4V5Z" />
                   <line x1="23" y1="9" x2="17" y2="15" />
                   <line x1="17" y1="9" x2="23" y2="15" />
@@ -127,22 +166,38 @@ export function SiteHeader() {
       </div>
 
       <nav className="wg-mobile-dock" aria-label="Mobile navigation">
-        <Link prefetch={false} href="/" className={`wg-mobile-dock__item${pathname === '/' ? ' is-active' : ''}`}>
+        <Link
+          prefetch={false}
+          href="/"
+          className={`wg-mobile-dock__item${pathname === '/' ? ' is-active' : ''}`}
+        >
           Home
         </Link>
-        <Link prefetch={false} href="/dashboard" className={`wg-mobile-dock__item${pathname.startsWith('/dashboard') ? ' is-active' : ''}`}>
-          Dash
-        </Link>
-        <Link prefetch={false} href="/night-watch/torvalds" className={`wg-mobile-dock__item${pathname.startsWith('/night-watch') ? ' is-active' : ''}`}>
-          Watch
-        </Link>
-        <Link prefetch={false} href="/dark-matter" className={`wg-mobile-dock__item${pathname.startsWith('/dark-matter') ? ' is-active' : ''}`}>
-          Probe
-        </Link>
-        <Link prefetch={false} href="/arena" className={`wg-mobile-dock__item${pathname.startsWith('/arena') ? ' is-active' : ''}`}>
-          Arena
-        </Link>
+        {buttons(true)}
       </nav>
+      {group && (
+        <Modal label={group.name} close={() => choose(undefined)}>
+          <nav className="vs-directory" aria-label={group.name}>
+            {group === NAV[0] && (
+              <Link prefetch={false} onClick={() => choose(undefined)} href="/dashboard">
+                Dashboard<small>Saved work and briefing</small>
+              </Link>
+            )}
+            {MODULES.filter((m) => group.ids.includes(m.number)).map((m) => (
+              <Link key={m.number} href={m.sampleHref} prefetch={false} onClick={() => choose(undefined)}>
+                <Glyph number={m.number} />
+                {m.name}
+                <small>Open ↗</small>
+              </Link>
+            ))}
+            {group === NAV[0] && (
+              <Link prefetch={false} onClick={() => choose(undefined)} href="/org/vercel">
+                Organization matrix<small>Explore vercel ↗</small>
+              </Link>
+            )}
+          </nav>
+        </Modal>
+      )}
 
       <CommandPalette open={open} onOpenChange={setOpen} />
     </>

@@ -2,6 +2,7 @@ import './globals.css';
 import { SiteFooter } from '@/components/SiteFooter';
 import { Experience } from '@/components/Experience';
 import './experience.css';
+import './refinements.css';
 
 import { headers } from 'next/headers';
 import '@fontsource/dm-sans/latin-400.css';

@@ -1,5 +1,5 @@
 'use client';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, useRef } from 'react';
 import { playTick } from '@/lib/sound';
 import { reduced } from './Instruments';
@@ -59,15 +59,29 @@ function transitions() {
   };
   function capture(e: MouseEvent) {
     const link = (e.target as Element)?.closest<HTMLAnchorElement>('a[href]');
-    if (!link || link.target || e.ctrlKey || e.metaKey || e.shiftKey || e.button || reduced()) return;
+    if (
+      !link ||
+      link.origin !== location.origin ||
+      link.target ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.shiftKey ||
+      e.button ||
+      reduced()
+    )
+      return;
     cleanup();
-    const isRepo = link.matches('.dash-repo-open');
+    const isRepo = link.pathname.startsWith('/repo/') && link.matches('.dash-repo-open');
+    const returning = link.pathname === '/dashboard' || link.pathname === '/';
+    document.documentElement.dataset.direction = returning ? 'back' : 'forward';
     const source = isRepo
       ? link.querySelector<HTMLElement>('strong,h3')
-      : link.pathname === '/dashboard'
-        ? document.querySelector<HTMLCanvasElement>('.wl-hero--landing canvas')
-        : null;
-    if (!source) return;
+      : (document.querySelector<HTMLCanvasElement>(
+          '.wl-hero--landing canvas,.dash-hero-grid canvas,.wg-page__hero canvas,.obs-duel canvas',
+        ) ??
+        link.querySelector<HTMLElement>('.lp-index__name,h3,strong') ??
+        link);
+    if (!source || source.closest('dialog') || link.pathname === location.pathname) return;
     const rect = source.getBoundingClientRect();
     if (rect.bottom < 0 || rect.top > innerHeight) return;
     const node = source.cloneNode(true) as HTMLElement;
@@ -78,7 +92,11 @@ function transitions() {
     pending = {
       node,
       rect,
-      selector: isRepo ? '.wg-grade-hero h1 a' : '.dash-hero-grid canvas',
+      selector: isRepo
+        ? '.wg-grade-hero h1 a'
+        : source instanceof HTMLCanvasElement
+          ? '.dash-hero-grid canvas,.wl-hero--landing canvas,.wg-page__hero canvas,.obs-duel canvas'
+          : '.vs-cover h2,.wg-page h1,.dash-header h1,.auth-shell h1,.lp-hero-title',
       path: link.pathname,
     };
     timeout = window.setTimeout(cleanup, 7000);
@@ -90,7 +108,9 @@ function transitions() {
     const { rect, node } = pending;
     pending = undefined;
     requestAnimationFrame(() => {
+      if (!target.isConnected || reduced()) return;
       const end = target.getBoundingClientRect();
+      if (!rect.width || !rect.height || !end.width || end.top > innerHeight || end.bottom < 0) return;
       Object.assign(node.style, {
         position: 'fixed',
         top: rect.top + 'px',
@@ -120,7 +140,11 @@ function transitions() {
             opacity: 0,
           },
         ],
-        { duration: 570, easing: 'cubic-bezier(.2,.65,.24,1)' },
+        {
+          duration:
+            parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vs-route')) || 480,
+          easing: 'cubic-bezier(.2,.65,.24,1)',
+        },
       );
       anim.onfinish = () => node.remove();
       anim.oncancel = () => node.remove();
@@ -144,6 +168,73 @@ export function Experience() {
       path,
     );
   useEffect(transitions, []);
+  const router = useRouter();
+  const returning = useRef(false);
+  const historyPositions = useRef(new Map<string, { y: number; href: string }>());
+  useEffect(() => {
+    const warm = new Set<string>();
+    function prepare(event: Event) {
+      const link = (event.target as Element)?.closest<HTMLAnchorElement>('a[href]');
+      if (
+        !link ||
+        link.origin !== location.origin ||
+        warm.has(link.pathname) ||
+        (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+      )
+        return;
+      const route = link.pathname;
+      // Warm presentation code only. Repository and URL requests require navigation.
+      if (['/arena', '/crime-scene', '/blackbox', '/privacy'].includes(route)) router.prefetch(route);
+      else if (/^\/(repo|night-watch|org|war|speed-duel|dark-matter)(\/|$)/.test(route))
+        void import('./Dossier').catch(() => warm.delete(route));
+      warm.add(route);
+    }
+    function remember(e: MouseEvent) {
+      const a = (e.target as Element)?.closest<HTMLAnchorElement>('a[href]');
+      if (
+        !a ||
+        a.origin !== location.origin ||
+        a.target ||
+        e.button ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        a.pathname === location.pathname
+      )
+        return;
+      returning.current = false;
+      const positions = historyPositions.current;
+      if (positions.size >= 24) positions.delete(positions.keys().next().value!);
+      positions.set(location.pathname + location.search, { y: scrollY, href: a.getAttribute('href') || '' });
+    }
+    function back() {
+      returning.current = true;
+      document.documentElement.dataset.direction = 'back';
+    }
+    document.addEventListener('pointerover', prepare);
+    document.addEventListener('focusin', prepare);
+    document.addEventListener('click', remember, true);
+    window.addEventListener('popstate', back);
+    return () => {
+      document.removeEventListener('pointerover', prepare);
+      document.removeEventListener('focusin', prepare);
+      document.removeEventListener('click', remember, true);
+      window.removeEventListener('popstate', back);
+    };
+  }, [router]);
+  useEffect(() => {
+    if (!returning.current) return;
+    returning.current = false;
+    const pos = historyPositions.current.get(location.pathname + location.search);
+    if (!pos) return;
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: pos.y, behavior: 'instant' });
+      Array.from(document.links)
+        .find((a) => a.getAttribute('href') === pos.href && a.getClientRects().length)
+        ?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [path]);
   useEffect(() => {
     const scheme = matchMedia('(prefers-color-scheme:light)');
     function sync() {
