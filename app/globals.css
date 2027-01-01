@@ -1157,13 +1157,35 @@ select {
 /* ---------- Utility / States / Footer / 404 ---------- */
 
 .wg-error {
-  padding: 20px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 139, 123, 0.3);
-  background: rgba(255, 139, 123, 0.08);
-  color: var(--coral);
-  font-size: 0.9rem;
+  position: relative;
+  padding: 16px 18px 16px 52px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--coral) 32%, transparent);
+  background: linear-gradient(105deg, var(--amber-soft), transparent 72%), var(--surface);
+  color: var(--text-secondary);
+  font-size: .9rem;
   line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.wg-error::before,
+.wg-error::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 26px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-24deg);
+}
+.wg-error::before {
+  width: 15px;
+  height: 15px;
+  box-shadow: inset 4px 1px var(--coral);
+}
+.wg-error::after {
+  width: 23px;
+  height: 7px;
+  border: 1px solid var(--coral);
+  opacity: .7;
 }
 
 .wg-loading {

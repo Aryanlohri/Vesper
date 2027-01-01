@@ -76,7 +76,7 @@ export function LoginView({
           </div>
 
           {errorMsg && (
-            <div className="wg-roast wg-roast--amber" style={{ fontSize: '0.82rem' }}>
+            <div className="wg-error" role="alert">
               {errorMsg}
             </div>
           )}
