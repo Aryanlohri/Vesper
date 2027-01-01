@@ -1,7 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePublicUrl, publicIP } from '../lib/publicUrl.ts';
-import { parsePR, validPair, safeHistoryUrl } from '../lib/validation.ts';
+import {
+  githubBlobUrl,
+  githubProfileUrl,
+  parsePR,
+  repoHref,
+  safeGitHubRepoUrl,
+  safeHistoryUrl,
+  validPair,
+} from '../lib/validation.ts';
+import { githubApiUrl } from '../lib/github.ts';
+import { scanGitDiff } from '../lib/diffScan.ts';
 import { limits, clientId, sameOrigin, suspended } from '../lib/policy.ts';
 import { parseCrashLog } from '../lib/logParse.ts';
 
@@ -150,4 +160,66 @@ test('production OAuth checks normalize site trailing slash and enforce security
   assert.equal(configured({ ...baseProd, AUTH_SECRET: 'replace-with-something-long-enough-32-chars' }), false);
   assert.equal(configured({ ...baseProd, DISABLE_AUTH: '1' }), false);
   assert.equal(configured({ ...baseProd, LOCKDOWN: '1' }), false);
+});
+
+test('GitHub API URLs block traversal, host confusion, and non-allowlisted paths', () => {
+  assert.equal(githubApiUrl('/repos/vercel/next.js'), 'https://api.github.com/repos/vercel/next.js');
+  assert.equal(
+    githubApiUrl('/repos/vercel/next.js/contents/.github/workflows'),
+    'https://api.github.com/repos/vercel/next.js/contents/.github/workflows',
+  );
+  assert.equal(
+    githubApiUrl('/users/torvalds/repos?type=public&sort=pushed&per_page=30'),
+    'https://api.github.com/users/torvalds/repos?type=public&sort=pushed&per_page=30',
+  );
+  for (const bad of [
+    '//evil.example/repos/a/b',
+    '/\\evil.example/repos/a/b',
+    '/repos/../user/keys',
+    '/repos/%2e%2e/user/keys',
+    '/repos/user@evil/repo',
+    '/rate_limit',
+    '/repos/owner/repo\r\nHost: evil',
+  ]) {
+    assert.throws(() => githubApiUrl(bad), /Invalid GitHub API path/);
+  }
+});
+
+test('token format checks, route helpers, and extended secret redaction hold', () => {
+  assert.equal(repoHref('vercel/next.js'), '/repo/vercel/next.js');
+  assert.equal(repoHref('../etc/passwd'), '/dashboard');
+  assert.equal(repoHref('javascript:alert(1)'), '/dashboard');
+  assert.equal(safeGitHubRepoUrl('https://github.com/vercel/next.js/'), 'https://github.com/vercel/next.js');
+  assert.equal(safeGitHubRepoUrl('javascript:alert(1)'), 'https://github.com');
+  assert.equal(
+    githubBlobUrl('https://github.com/o/r', 'feat/a#b', 'src/my file.ts'),
+    'https://github.com/o/r/blob/feat%2Fa%23b/src/my%20file.ts',
+  );
+  assert.equal(githubProfileUrl('@octo/cat'), 'https://github.com/octo%2Fcat');
+
+  const gho = 'gho_' + 'y'.repeat(28);
+  const pat = 'github_pat_' + 'z'.repeat(26);
+  const rk = 'rk_' + 'live_' + '1234567890abcdef';
+  const slack = 'xox' + 'b-1234567890-abcdef';
+  const redis = 'rediss://' + 'default:secretpassword99@cache.example.com:6379';
+  const pem = '-----BEGIN OPENSSH ' + 'PRIVATE KEY-----';
+
+  for (const token of [gho, pat, rk, slack, redis, pem]) {
+    const pm = parseCrashLog('Error: ' + token + '\n  at run (app.ts:1:1)');
+    assert.ok(!pm.markdown.includes(token), token.slice(0, 6));
+    const report = scanGitDiff(`+ const v = "${token}";`);
+    assert.ok(!report.markdown.includes(token), token.slice(0, 6));
+    assert.ok(report.secretsRedacted >= 1);
+  }
+});
+
+test('token format helpers reject malformed session and OAuth state tokens', async () => {
+  const s = await import('../lib/sessions.ts');
+  const id = s.randomId();
+  assert.equal(s.isTokenId(id), true);
+  assert.equal(s.isTokenId('short'), false);
+  assert.equal(s.isTokenId(id + ' extra'), false);
+  assert.equal(s.isOAuthState('0123456789abcdef0123456789abcdef'), true);
+  assert.equal(s.isOAuthState('not-hex-0123456789abcdef01234567'), false);
+  assert.equal(s.isOAuthState('abc:def'), false);
 });

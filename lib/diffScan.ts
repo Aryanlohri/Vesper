@@ -54,7 +54,10 @@ type Rule = {
   executive: string;
 };
 
-const SECRET_RE = /\b(sk-[A-Za-z0-9_-]{12,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{20,})\b/g;
+const SECRET_PATTERN_SRC =
+  '(?:-----BEGIN (?:RSA |OPENSSH |EC |DSA |PGP )?PRIVATE KEY-----|\\b(?:sk-[A-Za-z0-9_-]{12,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{12,}|AKIA[0-9A-Z]{16}|gh[opusr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{22,}|AIza[0-9A-Za-z_-]{20,}|xox[baprs]-[0-9A-Za-z-]{10,})\\b|(?:rediss?|postgres(?:ql)?|mongodb(?:\\+srv)?):\\/\\/[^:\\s/]+:[^\\s@]{8,}@)';
+
+const SECRET_RE = new RegExp(SECRET_PATTERN_SRC, 'g');
 
 export function redactSecrets(input: string): { text: string; count: number } {
   let count = 0;
@@ -72,7 +75,7 @@ const RULES: Rule[] = [
     rule: 'Possible Hardcoded Secret',
     severity: 'high',
     weight: 38,
-    pattern: /\b(sk-[A-Za-z0-9_-]{12,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{20,})\b/,
+    pattern: new RegExp(SECRET_PATTERN_SRC),
     roast: 'Looks like a live credential sitting in plain sight. Value masked—rotate it before merge.',
     executive: 'Potential hardcoded credential detected. Value redacted from output; rotate and migrate to environment secrets.',
   },

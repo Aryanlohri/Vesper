@@ -170,7 +170,7 @@ export function CrimeSceneView() {
                 type="button"
                 className="wg-btn wg-btn--sm"
                 onClick={async () => {
-                  const yml = `name: Vesper PR Crime Scene\non:\n  pull_request:\njobs:\n  diff-scan:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n      - name: Check added lines for high-risk patterns\n        run: |\n          DIFF=$(git diff origin/\${{ github.base_ref }}...HEAD)\n          echo "$DIFF" | grep -E "^\\+.*(eval\\(|dangerouslySetInnerHTML|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{12,})" && echo "High-risk pattern detected!" && exit 1 || echo "Clean"\n`;
+                  const yml = `name: Vesper PR Crime Scene\non:\n  pull_request:\njobs:\n  diff-scan:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n      - name: Check added lines for high-risk patterns\n        run: |\n          DIFF=$(git diff origin/\${{ github.base_ref }}...HEAD)\n          echo "$DIFF" | grep -E "^\\+.*(eval\\(|dangerouslySetInnerHTML|AKIA[0-9A-Z]{16}|gh[opusr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{22,}|sk-[A-Za-z0-9_-]{12,})" && echo "High-risk pattern detected!" && exit 1 || echo "Clean"\n`;
                   if(!await copy(yml))return;
                   notify('GitHub Action workflow (.github/workflows/vesper.yml) copied.');
                 }}
