@@ -116,7 +116,36 @@ try {
     const missing = await p.goto('/missing-page');
     console.log('404 status', missing.status());
     assert.equal(missing.status(), 404);
+    const failure = p.locator('main.vs-error');
+    await failure.locator('canvas[data-rendered]').waitFor();
+    assert.match(await p.title(), /404/);
+    assert.equal(
+      await failure
+        .locator('.vs-status')
+        .innerText()
+        .then((text) => text.toLowerCase()),
+      'error 404',
+    );
+    assert.equal(await failure.getByRole('link', { name: 'Return home' }).getAttribute('href'), '/');
+    assert.equal(await failure.getByRole('link', { name: 'Dashboard' }).getAttribute('href'), '/dashboard');
     await snap('lost');
+    if (width === 390) {
+      await p.setViewportSize({ width: 844, height: 390 });
+      const buttons = await failure.locator('.vs-recovery').boundingBox();
+      const dock = await p.locator('.wg-mobile-dock').boundingBox();
+      assert.ok(buttons.y + buttons.height < dock.y, 'Landscape recovery controls clear the dock');
+      assert.equal(
+        await p.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length),
+        0,
+      );
+    }
+    const malformed = await p.goto('/?q=one&q=two');
+    assert.equal(malformed.status(), 400);
+    assert.match(malformed.headers()['cache-control'], /no-store/);
+    assert.equal(await p.locator('script').count(), 0);
+    assert.match(await p.title(), /400/);
+    await p.getByRole('link', { name: 'Return home' }).click();
+    await p.waitForURL(baseURL + '/');
     await ctx.close();
   }
   const request = (await browser.newContext({ baseURL })).request;
