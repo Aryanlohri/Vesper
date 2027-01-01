@@ -497,14 +497,16 @@ export function Moon({
       front: boolean,
       boost: number,
       dpr: number,
+      reveal = 1,
     ) {
-      if (!ctx) return;
+      if (!ctx || reveal <= 0.01) return;
       const steps = 140;
       const start = front ? 0 : Math.PI;
       const end = front ? Math.PI : Math.PI * 2;
 
       const pal = THEME_PALETTES[activeTheme];
       ctx.save();
+      ctx.globalAlpha = reveal;
       ctx.lineCap = 'round';
 
       if (front) {
@@ -621,15 +623,29 @@ export function Moon({
       const tiltCos = Math.cos(tilt);
       const tiltSin = Math.sin(tilt);
 
+      // Smooth 1.35s photographic lunar waxing assembly on mount (skipped for reduced motion)
+      const introProgress =
+        introAssemble && !reducedMotion
+          ? Math.min(1, (now - mountTime) / 1350)
+          : 1;
+      const introEased = 1 - Math.pow(1 - introProgress, 4);
+      const arcReveal =
+        introEased >= 1
+          ? 1
+          : Math.max(0, Math.min(1, (introEased - 0.14) / 0.78));
+      const arcSmooth = arcReveal * arcReveal * (3 - 2 * arcReveal);
+
       ctx.clearRect(0, 0, w, h);
       markerHits = [];
 
       // 1. Back orbital ring arc + markers
-      drawOrbitArc(cx, cy, rx, ry, tiltCos, tiltSin, false, boost, dpr);
+      drawOrbitArc(cx, cy, rx, ry, tiltCos, tiltSin, false, boost, dpr, arcSmooth);
       drawOrbitMarkers(cx, cy, rx, ry, tiltCos, tiltSin, false, dpr);
 
       const pal = THEME_PALETTES[activeTheme];
-      // 2. Opaque theme-matched backing disc
+      // 2. Opaque theme-matched backing disc & gentle atmospheric rim
+      ctx.save();
+      ctx.globalAlpha = introEased < 1 ? Math.min(1, 0.25 + introEased * 0.75) : 1;
       ctx.beginPath();
       ctx.arc(cx, cy, R * 0.996, 0, Math.PI * 2);
       ctx.fillStyle = pal.disc;
@@ -643,14 +659,15 @@ export function Moon({
         cy,
         R,
       );
-      rimGrad.addColorStop(0, `${pal.rimInner}${0.06 + boost * 0.08})`);
-      rimGrad.addColorStop(0.84, `${pal.rimMid}${0.05 + boost * 0.08})`);
-      rimGrad.addColorStop(0.97, `${pal.rimEdge}${activeTheme === 'paper' ? 0.14 : 0.22 + boost * 0.18})`);
-      rimGrad.addColorStop(1, `${pal.rimEdge}0.02)`);
+      rimGrad.addColorStop(0, `${pal.rimInner}${(0.06 + boost * 0.08) * arcSmooth})`);
+      rimGrad.addColorStop(0.84, `${pal.rimMid}${(0.05 + boost * 0.08) * arcSmooth})`);
+      rimGrad.addColorStop(0.97, `${pal.rimEdge}${(activeTheme === 'paper' ? 0.14 : 0.22 + boost * 0.18) * arcSmooth}`);
+      rimGrad.addColorStop(1, `${pal.rimEdge}${0.02 * arcSmooth})`);
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
       ctx.fillStyle = rimGrad;
       ctx.fill();
+      ctx.restore();
 
       const cosY = Math.cos(yaw);
       const sinY = Math.sin(yaw);
@@ -686,13 +703,6 @@ export function Moon({
       const lx = curLx / lLen;
       const ly = curLy / lLen;
       const lz = curLz / lLen-phase*1.25;
-
-      // Smooth 1.15s radial stipple assembly on mount (skipped for reduced motion)
-      const introProgress =
-        introAssemble && !reducedMotion
-          ? Math.min(1, (now - mountTime) / 1150)
-          : 1;
-      const introEased = 1 - Math.pow(1 - introProgress, 3);
 
       for (let i = 0; i < samples.length; i++) {
         const s = samples[i];
@@ -764,16 +774,19 @@ export function Moon({
           lum = 0.06;
         }
 
-        // Intro assembly sweeps outward from the upper-left lit limb
+        // Smooth Hermite waxing front across the lit hemisphere into the terminator
+        let reveal = 1;
         if (introEased < 1) {
-          const sweep = (1 - (x1 * lx + y2 * ly) * 0.5) * 0.65;
-          if (introEased < sweep) continue;
+          const frontier = (1 - (x1 * lx + y2 * ly) * 0.5) * 0.56 + (1 - z2) * 0.14;
+          const u = (introEased - (frontier - 0.14)) / 0.26;
+          if (u <= 0) continue;
+          reveal = u >= 1 ? 1 : u * u * (3 - 2 * u);
         }
 
-        const clamped = Math.min(1, lum * light + boost * 0.12) * (0.35 + 0.65 * introEased);
+        const clamped = Math.min(1, lum * light + boost * 0.12) * (0.24 + 0.76 * reveal);
         const px = cx + x1 * R;
         const py = cy - y2 * R;
-        const dotR = maxDotR * (0.3 + Math.pow(clamped, 0.78) * 0.74);
+        const dotR = maxDotR * (0.45 + 0.55 * reveal) * (0.3 + Math.pow(clamped, 0.78) * 0.74);
 
         const bucket = Math.min(pal.dots.length - 1, Math.floor(clamped * pal.dots.length));
         buckets[bucket].push(px, py, dotR);
@@ -804,23 +817,25 @@ export function Moon({
         for(const [x,y] of [[-.42,-.61],[-.45,-.5],[-.23,-.32],[-.26,-.27],[-.08,-.04],[-.12,.14],[.06,.38]])ctx.lineTo(x,y);
         ctx.moveTo(-.23,-.32);ctx.lineTo(-.08,-.36);ctx.lineTo(.04,-.29);
         ctx.strokeStyle=activeTheme==='paper'?'#713f2e':'#f3bc91';
-        ctx.globalAlpha=.8;ctx.lineWidth=.012;ctx.stroke();ctx.restore();
+        ctx.globalAlpha=.8 * arcSmooth;ctx.lineWidth=.012;ctx.stroke();ctx.restore();
       }
-      // 4. Crisp luminous limb arc
-      ctx.save();
-      const arcGrad = ctx.createLinearGradient(cx - R, cy + R * 0.3, cx + R * 0.5, cy - R);
-      arcGrad.addColorStop(0, `${pal.arcStart}${0.74 + boost * 0.2})`);
-      arcGrad.addColorStop(0.55, `${pal.arcMid}${0.5 + boost * 0.2})`);
-      arcGrad.addColorStop(1, `${pal.arcMid}0.04)`);
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, Math.PI * 0.72, Math.PI * 1.62);
-      ctx.strokeStyle = arcGrad;
-      ctx.lineWidth = Math.max(1.1, 1.35 * dpr);
-      ctx.stroke();
-      ctx.restore();
+      // 4. Crisp luminous limb arc (sweeps progressively during assembly)
+      if (arcSmooth > 0.01) {
+        ctx.save();
+        const arcGrad = ctx.createLinearGradient(cx - R, cy + R * 0.3, cx + R * 0.5, cy - R);
+        arcGrad.addColorStop(0, `${pal.arcStart}${(0.74 + boost * 0.2) * arcSmooth})`);
+        arcGrad.addColorStop(0.55, `${pal.arcMid}${(0.5 + boost * 0.2) * arcSmooth})`);
+        arcGrad.addColorStop(1, `${pal.arcMid}0.04)`);
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, Math.PI * 0.72, Math.PI * (0.72 + 0.9 * arcSmooth));
+        ctx.strokeStyle = arcGrad;
+        ctx.lineWidth = Math.max(1.1, 1.35 * dpr);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // 5. Front orbital ring arc + optional progress arcs + front markers
-      drawOrbitArc(cx, cy, rx, ry, tiltCos, tiltSin, true, boost, dpr);
+      drawOrbitArc(cx, cy, rx, ry, tiltCos, tiltSin, true, boost, dpr, arcSmooth);
       if (progressRef.current !== undefined) {
         drawProgressArc(cx, cy, rx, ry, tiltCos, tiltSin, progressRef.current, '#cfeaff', dpr, 1);
       }

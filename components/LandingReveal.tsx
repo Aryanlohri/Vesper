@@ -87,22 +87,21 @@ export function LandingReveal({ heroReady }: { heroReady: boolean }) {
 
   useEffect(() => {
     if (phase !== 'loading' || (!ready && !expired)) return;
-    // Let the arc join its satellite before crossfading to the assembled moon.
-    const timer = window.setTimeout(() => setPhase('opening'), expired ? 0 : 260);
+    // Let the eclipse ring join its satellite before the optical release.
+    const timer = window.setTimeout(() => setPhase('opening'), expired ? 0 : 240);
     return () => window.clearTimeout(timer);
   }, [phase, ready, expired]);
 
   useEffect(() => {
     if (phase !== 'opening') return;
-    const timer = window.setTimeout(skip, 560);
+    const timer = window.setTimeout(skip, 640);
     return () => window.clearTimeout(timer);
   }, [phase]);
 
   if (done) return null;
 
   const pct = Math.round((100 * (fonts + Number(heroReady))) / (faces.length + 1));
-  const radius = 56;
-  const circumference = 2 * Math.PI * radius;
+  const radius = 64;
   const status = ready
     ? 'Ready for orbit'
     : fonts < faces.length
@@ -115,33 +114,54 @@ export function LandingReveal({ heroReady }: { heroReady: boolean }) {
 
       <div className="wg-intro__core">
         <div className="wg-intro__orbit" aria-hidden="true">
-          <svg viewBox="0 0 144 144" className={ready ? 'wg-intro__svg is-ready' : 'wg-intro__svg'}>
-            {/* Outer delicate dashed meridian ring rotating softly */}
-            <circle cx="72" cy="72" r="67" className="wg-intro__meridian" />
-            {/* Crosshair tick marks */}
-            <line x1="72" y1="0" x2="72" y2="7" className="wg-intro__tick" />
-            <line x1="72" y1="137" x2="72" y2="144" className="wg-intro__tick" />
-            <line x1="0" y1="72" x2="7" y2="72" className="wg-intro__tick" />
-            <line x1="137" y1="72" x2="144" y2="72" className="wg-intro__tick" />
-            {/* Main track + progress arc */}
-            <circle cx="72" cy="72" r={radius} className="wg-intro__track" />
+          <svg viewBox="0 0 160 160" className={ready ? 'wg-intro__svg is-ready' : 'wg-intro__svg'}>
+            {/* Outer delicate dashed meridian ring rotating glacially */}
+            <circle cx="80" cy="80" r="75" className="wg-intro__meridian" />
+            {/* Inner whisper calibration orbit */}
+            <circle cx="80" cy="80" r="69.5" className="wg-intro__cal" />
+            {/* Cardinal & diagonal optical ticks */}
+            <line x1="80" y1="0" x2="80" y2="7" className="wg-intro__tick" />
+            <line x1="80" y1="153" x2="80" y2="160" className="wg-intro__tick" />
+            <line x1="0" y1="80" x2="7" y2="80" className="wg-intro__tick" />
+            <line x1="153" y1="80" x2="160" y2="80" className="wg-intro__tick" />
+            <line x1="23.4" y1="23.4" x2="27.2" y2="27.2" className="wg-intro__tick wg-intro__tick--sub" />
+            <line x1="136.6" y1="23.4" x2="132.8" y2="27.2" className="wg-intro__tick wg-intro__tick--sub" />
+            <line x1="23.4" y1="136.6" x2="27.2" y2="132.8" className="wg-intro__tick wg-intro__tick--sub" />
+            <line x1="136.6" y1="136.6" x2="132.8" y2="132.8" className="wg-intro__tick wg-intro__tick--sub" />
+            {/* Main track + synchronized progress arc, soft halo & glowing bead via pathLength=100 */}
+            <circle cx="80" cy="80" r={radius} className="wg-intro__track" />
             <circle
-              cx="72"
-              cy="72"
+              cx="80"
+              cy="80"
               r={radius}
+              pathLength={100}
               className="wg-intro__ring"
               style={{
-                strokeDasharray: `${circumference}`,
-                strokeDashoffset: `${circumference * (1 - pct / 100)}`,
+                strokeDasharray: '100 100',
+                strokeDashoffset: `${100 - pct}`,
               }}
             />
-            {/* Glowing satellite riding the tip of the sweep */}
             <circle
-              cx={72 + radius}
-              cy="72"
-              style={{ transform: 'rotate(' + pct * 3.6 + 'deg)' }}
-              r="2.8"
+              cx="80"
+              cy="80"
+              r={radius}
+              pathLength={100}
+              className="wg-intro__sat-halo"
+              style={{
+                strokeDasharray: '0.01 100',
+                strokeDashoffset: `${-pct}`,
+              }}
+            />
+            <circle
+              cx="80"
+              cy="80"
+              r={radius}
+              pathLength={100}
               className="wg-intro__sat"
+              style={{
+                strokeDasharray: '0.01 100',
+                strokeDashoffset: `${-pct}`,
+              }}
             />
           </svg>
           <div className="obs-seed">

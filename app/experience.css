@@ -75,11 +75,12 @@ html[data-intro='play'] .wg-intro--loading + .wl-hero--landing :is(.obs-line, .l
   color: var(--text);
 }
 .wg-intro--opening .wg-intro__orbit {
-  animation: orbit-release 480ms var(--settle);
+  animation: orbit-release 640ms var(--settle) forwards;
 }
 @keyframes orbit-release {
   to {
-    transform: translateY(-28px) scale(1.28);
+    transform: translateY(-20px) scale(1.36);
+    filter: blur(1px);
   }
 }
 .lp-quick-form {
@@ -120,17 +121,25 @@ html[data-intro='play'] .wg-intro--loading + .wl-hero--landing :is(.obs-line, .l
 }
 .obs-seed {
   position: absolute;
-  inset: 5%;
-  animation: seed-in 1.08s var(--settle) both;
+  inset: 14%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 36%, rgba(var(--glow-rgb), 0.1), rgba(var(--glow-rgb), 0.015) 58%, transparent 74%);
+  animation: seed-in 1.25s var(--settle) both;
+}
+[data-theme='paper'] .obs-seed {
+  background: radial-gradient(circle at 38% 36%, rgba(var(--glow-rgb), 0.035), transparent 64%);
 }
 @keyframes seed-in {
   0% {
-    transform: scale(0.04);
-    background: var(--phosphor);
-    border-radius: 100%;
+    opacity: 0;
+    transform: scale(0.76);
   }
-  65% {
-    transform: scale(1.06);
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 .obs-line {
