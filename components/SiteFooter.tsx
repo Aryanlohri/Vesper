@@ -392,8 +392,12 @@ export function SiteFooter() {
     home = path === '/';
   const [panel, show] = useState<Panel>();
   const [column, highlight] = useState(-1);
+  const [year, setYear] = useState(2026);
   const clicks = useRef(0);
   const lunar = useMoonCalendar(home);
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
   useEffect(() => {
     show(undefined);
   }, [path]);
@@ -595,7 +599,7 @@ export function SiteFooter() {
         </div>
         <Wordmark />
         <div className="foot-credit">
-          <span>© {new Date().getFullYear()} Vesper</span>
+          <span>© {year} Vesper</span>
           <button onClick={() => show('Changelog')}>Build history ↗</button>
           <a href="https://github.com/Aryanlohri">Designed &amp; engineered by Aryan Lohri ↗</a>
         </div>
