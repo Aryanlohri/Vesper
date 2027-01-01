@@ -64,6 +64,7 @@ try {
         await page.goto(url);
         await page.waitForSelector(ready);
         await page.waitForSelector('.wg-intro', { state: 'detached' });
+        if (name === 'home') await page.waitForSelector('.wl-hero--landing canvas[data-rendered="true"]');
         await page.evaluate(async () => {
           await document.fonts.ready;
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));

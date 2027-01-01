@@ -64,6 +64,48 @@ try {
   assert.equal(await page.locator('html').getAttribute('data-intro'), 'seen');
   assert.equal(await intro.isVisible(), false);
   await gone();
+  // Track actual draws rather than assuming a particular refresh rate on a CI runner.
+  const moon = page.locator('.wl-hero--landing canvas').first();
+  await moon.evaluate((canvas) => {
+    const ctx = canvas.getContext('2d');
+    const clear = ctx.clearRect.bind(ctx);
+    canvas.dataset.frames = '0';
+    ctx.clearRect = (...args) => {
+      canvas.dataset.frames = String(Number(canvas.dataset.frames) + 1);
+      clear(...args);
+    };
+  });
+  const frames = async () => Number(await moon.getAttribute('data-frames'));
+  const drag = async () => {
+    const grab = page.locator('.wl-hero--landing .wl-moon__grab');
+    const box = await grab.boundingBox();
+    const x = box.x + box.width / 2,
+      y = box.y + box.height * 0.25;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.waitForSelector('.wl-hero--landing .is-grabbing');
+    await page.mouse.move(x + 90, y + 12, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForSelector('.wl-hero--landing .is-grabbing', { state: 'detached' });
+  };
+  await drag();
+  assert.ok((await frames()) > 0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(250);
+  const still = await frames();
+  await page.waitForTimeout(200);
+  assert.equal(await frames(), still, 'No background rotation with reduced motion');
+  await drag();
+  await page.waitForTimeout(200);
+  const moved = await frames();
+  assert.ok(moved > still, 'Direct manipulation still works');
+  await page.waitForTimeout(200);
+  assert.equal(await frames(), moved, 'No momentum with reduced motion');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.waitForFunction(
+    (n) => Number(document.querySelector('.wl-hero--landing canvas').dataset.frames) > n,
+    moved,
+  );
   await page.locator('.lp-quick-trigger').click();
   assert.equal(
     await page.locator('.lp-quick-form').evaluate((el) => getComputedStyle(el).animationName),

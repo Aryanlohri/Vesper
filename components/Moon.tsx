@@ -117,7 +117,9 @@ function buildCraters(): Crater[] {
   return craters;
 }
 
+type Relief = { x: number; y: number; z: number; u: number; depth: number };
 type SamplePoint = {
+  relief?: Relief[];
   x: number;
   y: number;
   z: number;
@@ -125,12 +127,13 @@ type SamplePoint = {
   sparkle: number;
 };
 
-function buildSphereSamples(totalPoints: number): SamplePoint[] {
+function* buildSphereSamples(totalPoints: number): Generator<void, SamplePoint[]> {
   const pts: SamplePoint[] = [];
   const rand = mulberry32(77319);
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
   for (let i = 0; i < totalPoints; i++) {
+    if (i && i % 1024 === 0) yield;
     const y = 1 - (i / (totalPoints - 1)) * 2;
     const r = Math.sqrt(Math.max(0, 1 - y * y));
     const theta = goldenAngle * i;
@@ -145,12 +148,39 @@ function buildSphereSamples(totalPoints: number): SamplePoint[] {
 
     pts.push({ x, y, z, albedo, sparkle });
   }
+  // A rigid rotation preserves distances. Store each crater's affected samples
+  // once, in local space. Points are ordered north to south, so skip other latitudes.
+  for (const { dir, radius, depth } of craters) {
+    yield;
+    const reach = radius * 1.18;
+    const first = Math.max(0, Math.floor(((1 - dir[1] - reach) * (totalPoints - 1)) / 2));
+    for (let i = first; i < totalPoints && pts[i].y >= dir[1] - reach; i++) {
+      const p = pts[i];
+      const x = p.x - dir[0],
+        y = p.y - dir[1],
+        z = p.z - dir[2];
+      const square = x * x + y * y + z * z;
+      if (square >= reach * reach) continue;
+      const dist = Math.sqrt(square);
+      const inv = dist > 0.0001 ? 1 / dist : 0;
+      (p.relief ??= []).push({ x: x * inv, y: y * inv, z: z * inv, u: dist / radius, depth });
+    }
+  }
   return pts;
 }
 
 // Geometry is deterministic. Keep one immutable mesh per resolution across views.
 const sphereSamples = new Map<number, readonly SamplePoint[]>();
 const craters = buildCraters();
+
+// Quantize only the lighting curves. Screen positions and rotation remain continuous.
+const levels = 4096;
+function ramp(power: number) {
+  return Float32Array.from({ length: levels + 1 }, (_, i) => Math.pow(i / levels, power));
+}
+const diffuse = ramp(1.48),
+  limb = ramp(2.7),
+  radiusCurve = ramp(0.78);
 
 const LIGHT: Vec3 = normalize(-0.62, 0.36, 0.7);
 
@@ -236,11 +266,11 @@ export type MoonProps = {
   /** Subtle phosphor surge when a critical event triggers. */
   alert?: boolean;
   /** Smoothly shift the directional light source toward the cursor like a moving sun. */
-  paused?:boolean;
+  paused?: boolean;
   pointerLight?: boolean;
-  /** Play a subtle 1.1s radial stipple assembly animation on mount. */
+  /** Play a subtle radial stipple assembly animation on mount. */
   introAssemble?: boolean;
-  health?: { readiness:number; dormant:boolean; concentrated:boolean };
+  health?: { readiness: number; dormant: boolean; concentrated: boolean };
   onReady?: () => void;
   /** Optional 0..1 progress arc painted along the orbital ring (timers, countdowns, races). */
   progress?: number;
@@ -279,7 +309,7 @@ export function Moon({
   variant = 'hero',
   showStars = false,
   alert = false,
-  paused=false,
+  paused = false,
   pointerLight = false,
   introAssemble = false,
   health,
@@ -293,12 +323,12 @@ export function Moon({
 }: MoonProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const grabRef = useRef<HTMLDivElement>(null);
-  const healthRef=useRef(health);
+  const healthRef = useRef(health);
   const alertRef = useRef(alert);
   const progressRef = useRef(progress);
   const progressBRef = useRef(progressB);
   const markersRef = useRef(markers);
-  const invalidate=useRef<()=>void>(()=>{});
+  const invalidate = useRef<() => void>(() => {});
   const [dragging, setDragging] = useState(false);
   const [hoverTip, setHoverTip] = useState<{ label: string; x: number; y: number } | null>(null);
 
@@ -315,9 +345,10 @@ export function Moon({
   }, [progressB]);
 
   useEffect(() => {
-    healthRef.current=health;
-    markersRef.current = markers;invalidate.current();
-  }, [markers,progress,progressB,alert,health]);
+    healthRef.current = health;
+    markersRef.current = markers;
+    invalidate.current();
+  }, [markers, progress, progressB, alert, health]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -327,28 +358,42 @@ export function Moon({
 
     let notified = false;
     const totalSamples = variant === 'hero' ? 24000 : 6200;
-    const samples = sphereSamples.get(totalSamples) ?? buildSphereSamples(totalSamples);
-    sphereSamples.set(totalSamples, samples);
-    const motion=matchMedia('(prefers-reduced-motion: reduce)');
-    const reduce=()=>paused||motion.matches||document.documentElement.dataset.motion==='reduce';
-    let reducedMotion=reduce(),visible=false;
-    function redraw(){
-      reducedMotion=reduce();cancelAnimationFrame(rafId);
-      if(visible&&!document.hidden)rafId=requestAnimationFrame(render);
+    let samples = sphereSamples.get(totalSamples);
+    let builder: ReturnType<typeof buildSphereSamples> | undefined;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const reduce = () => paused || motion.matches || document.documentElement.dataset.motion === 'reduce';
+    let reducedMotion = reduce(),
+      visible = false;
+    function redraw() {
+      reducedMotion = reduce();
+      cancelAnimationFrame(rafId);
+      if (reducedMotion) {
+        velYaw = velPitch = 0;
+        [targetLx, targetLy, targetLz] = [curLx, curLy, curLz] = LIGHT;
+      }
+      lastTime = performance.now();
+      if (visible && !document.hidden) rafId = requestAnimationFrame(render);
     }
 
-    invalidate.current=()=>{if(reducedMotion)redraw()};
+    invalidate.current = () => {
+      if (reducedMotion) redraw();
+    };
     let yaw = -0.08;
     let pitch = 0.06;
     let velYaw = 0;
     let velPitch = 0;
     let orbitAngle = -0.35;
     let isDragging = false;
+    let pointerId: number | null = null;
+    let lastMove = 0,
+      spin = 1,
+      boost = 0,
+      phase = 0;
     let lastX = 0;
     let lastY = 0;
     let rafId = 0;
     let lastTime = performance.now();
-    const mountTime = performance.now();
+    let mountTime = 0;
 
     // Cursor-reactive directional light targets (defaults match fixed upper-left sun)
     let targetLx = LIGHT[0];
@@ -358,10 +403,12 @@ export function Moon({
     let curLy = LIGHT[1];
     let curLz = LIGHT[2];
 
+    // Keep the high-water capacity of each shade across frames.
     const buckets: number[][] = Array.from({ length: 8 }, () => []);
-    const trailAngles = new Float32Array(22);
+    const lengths = new Uint32Array(buckets.length);
+    const trailLength = 22;
     // Cache projected marker screen coordinates (CSS px relative to canvas box) for hover callouts
-    let markerHits: Array<{ x: number; y: number; r: number; label: string }> = [];
+    const markerHits: Array<{ x: number; y: number; r: number; label: string }> = [];
 
     const readTheme = (): MoonThemeName => {
       const attr = document.documentElement.getAttribute('data-theme');
@@ -369,27 +416,28 @@ export function Moon({
     };
     let activeTheme: MoonThemeName = readTheme();
     const themeObserver = new MutationObserver(() => {
-      activeTheme = readTheme();redraw();
+      activeTheme = readTheme();
+      redraw();
     });
     themeObserver.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme','data-motion'],
+      attributeFilter: ['data-theme', 'data-motion'],
     });
 
-    const rotCraterX = new Float32Array(craters.length);
-    const rotCraterY = new Float32Array(craters.length);
-    const rotCraterZ = new Float32Array(craters.length);
-    const visibleCraterIdx: number[] = [];
-
+    let dpr = 1;
     function resize() {
       if (!canvas) return;
       // The intro scales in from a tiny seed. Size the buffer before transforms
       // so the growing moon stays sharp until the last frame.
       const { clientWidth, clientHeight } = canvas;
       if (!clientWidth || !clientHeight) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(clientWidth * dpr);
-      canvas.height = Math.round(clientHeight * dpr);
+      // Bound the backing store of the oversized hero on high-density phones.
+      dpr = Math.min(window.devicePixelRatio || 1, 2, 1600 / Math.max(clientWidth, clientHeight));
+      const width = Math.round(clientWidth * dpr),
+        height = Math.round(clientHeight * dpr);
+      if (canvas.width === width && canvas.height === height) return;
+      canvas.width = width;
+      canvas.height = height;
       redraw();
     }
 
@@ -420,7 +468,7 @@ export function Moon({
         const ly = Math.sin(norm) * ry * scale;
         const px = cx + lx * tiltCos - ly * tiltSin;
         const py = cy + lx * tiltSin + ly * tiltCos;
-        const r = (2.6 * (m.size ?? 1)) * dpr;
+        const r = 2.6 * (m.size ?? 1) * dpr;
         if (m.label) {
           markerHits.push({ x: px / dpr, y: py / dpr, r: Math.max(12, r / dpr + 8), label: m.label });
         }
@@ -459,19 +507,10 @@ export function Moon({
       if (clamped <= 0.002) return;
       const start = -Math.PI * 0.5;
       const end = start + clamped * Math.PI * 2;
-      const steps = Math.max(12, Math.round(clamped * 120));
 
       ctx.save();
       ctx.beginPath();
-      for (let i = 0; i <= steps; i++) {
-        const a = start + ((end - start) * i) / steps;
-        const lx = Math.cos(a) * rx * offsetScale;
-        const ly = Math.sin(a) * ry * offsetScale;
-        const px = cx + lx * tiltCos - ly * tiltSin;
-        const py = cy + lx * tiltSin + ly * tiltCos;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
+      ctx.ellipse(cx, cy, rx * offsetScale, ry * offsetScale, Math.atan2(tiltSin, tiltCos), start, end);
       ctx.strokeStyle = color;
       ctx.lineWidth = Math.max(1.6, 2.2 * dpr);
       ctx.lineCap = 'round';
@@ -500,7 +539,6 @@ export function Moon({
       reveal = 1,
     ) {
       if (!ctx || reveal <= 0.01) return;
-      const steps = 140;
       const start = front ? 0 : Math.PI;
       const end = front ? Math.PI : Math.PI * 2;
 
@@ -517,15 +555,7 @@ export function Moon({
         grad.addColorStop(1, `rgba(${pal.orbitStroke}, ${0.4 + boost * 0.2})`);
 
         ctx.beginPath();
-        for (let i = 0; i <= steps; i++) {
-          const t = start + ((end - start) * i) / steps;
-          const lx = Math.cos(t) * rx;
-          const ly = Math.sin(t) * ry;
-          const px = cx + lx * tiltCos - ly * tiltSin;
-          const py = cy + lx * tiltSin + ly * tiltCos;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
+        ctx.ellipse(cx, cy, rx, ry, Math.atan2(tiltSin, tiltCos), start, end);
         ctx.strokeStyle = grad;
         ctx.lineWidth = Math.max(1, 1.15 * dpr);
         ctx.stroke();
@@ -538,15 +568,7 @@ export function Moon({
         grad.addColorStop(1, `rgba(${pal.orbitStroke}, ${0.46 + boost * 0.18})`);
 
         ctx.beginPath();
-        for (let i = 0; i <= steps; i++) {
-          const t = start + ((end - start) * i) / steps;
-          const lx = Math.cos(t) * rx;
-          const ly = Math.sin(t) * ry;
-          const px = cx + lx * tiltCos - ly * tiltSin;
-          const py = cy + lx * tiltSin + ly * tiltCos;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
+        ctx.ellipse(cx, cy, rx, ry, Math.atan2(tiltSin, tiltCos), start, end);
         ctx.strokeStyle = grad;
         ctx.lineWidth = Math.max(0.85, 0.95 * dpr);
         ctx.stroke();
@@ -556,13 +578,13 @@ export function Moon({
         const satNorm = ((orbitAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
         const satInFront = satNorm < Math.PI;
         if (satInFront === front) {
-          for (let k = trailAngles.length - 1; k >= 0; k--) {
+          for (let k = trailLength - 1; k >= 0; k--) {
             const a = satNorm - k * 0.032;
             const lx = Math.cos(a) * rx;
             const ly = Math.sin(a) * ry;
             const px = cx + lx * tiltCos - ly * tiltSin;
             const py = cy + lx * tiltSin + ly * tiltCos;
-            const fade = (1 - k / trailAngles.length) * (front ? 0.55 : 0.3);
+            const fade = (1 - k / trailLength) * (front ? 0.55 : 0.3);
             ctx.beginPath();
             ctx.fillStyle = `rgba(${pal.orbitStroke}, ${fade})`;
             ctx.arc(px, py, Math.max(0.6, (1.5 - k * 0.04) * dpr), 0, Math.PI * 2);
@@ -587,56 +609,64 @@ export function Moon({
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
-      const boost = alertRef.current ? 1 : 0;
-
-      if (!isDragging) {
-        if (!reducedMotion) {
-          yaw += dt * (0.085 + boost * 0.16);
-          orbitAngle += dt * (0.28 + boost * 0.52);
+      if (!mountTime) mountTime = now;
+      boost += (Number(alertRef.current) - boost) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 6));
+      if (!reducedMotion) {
+        orbitAngle += dt * (0.28 + boost * 0.52);
+        if (!isDragging) {
+          // Integrate the exponential exactly so flicks travel consistently across refresh rates.
+          const decay = Math.exp(-3.6 * dt);
+          const travel = (1 - decay) / 3.6;
+          spin += (1 - spin) * (1 - Math.exp(-dt * 2.4));
+          yaw += velYaw * travel + dt * spin * (0.085 + boost * 0.16);
+          pitch = Math.max(-0.55, Math.min(0.55, pitch + velPitch * travel));
+          velYaw *= decay;
+          velPitch *= decay;
         }
-        yaw += velYaw * dt;
-        pitch = Math.max(-0.55, Math.min(0.55, pitch + velPitch * dt));
-        const damp = Math.pow(0.08, dt);
-        velYaw *= damp;
-        velPitch *= damp;
       }
 
       const w = canvas.width;
       const h = canvas.height;
-      if (w === 0 || h === 0) {
-        rafId = requestAnimationFrame(render);
-        return;
+      if (!w || !h) return;
+      if (!samples) {
+        samples = sphereSamples.get(totalSamples);
+        if (!samples) {
+          // Yield between small batches on the first animated visit. Static views paint in one pass.
+          builder ??= buildSphereSamples(totalSamples);
+          const deadline = performance.now() + 5;
+          let batch = builder.next();
+          while (!batch.done && (reducedMotion || performance.now() < deadline)) batch = builder.next();
+          if (!batch.done) {
+            rafId = requestAnimationFrame(render);
+            return;
+          }
+          samples = batch.value;
+          sphereSamples.set(totalSamples, samples);
+        }
+        builder = undefined;
       }
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       const cx = w * 0.5;
       const cy = h * 0.5;
-      const R =
-        variant === 'hero'
-          ? Math.min(w * 0.242, h * 0.345)
-          : Math.min(w, h) * 0.31;
+      const R = variant === 'hero' ? Math.min(w * 0.242, h * 0.345) : Math.min(w, h) * 0.31;
 
       const rx = R * 1.56;
       const ry = R * 0.45;
-      const phase=variant==='hero'&&!reducedMotion?Math.min(1,scrollY/Math.max(400,innerHeight*.75)):0;
-      const tilt = -0.32+phase*.38;
+      const scroll =
+        variant === 'hero' ? Math.max(0, Math.min(1, scrollY / Math.max(400, innerHeight * 0.75))) : 0;
+      phase = reducedMotion ? 0 : phase + (scroll - phase) * (1 - Math.exp(-dt * 12));
+      const tilt = -0.32 + phase * 0.38;
       const tiltCos = Math.cos(tilt);
       const tiltSin = Math.sin(tilt);
 
-      // Smooth 1.35s photographic lunar waxing assembly on mount (skipped for reduced motion)
-      const introProgress =
-        introAssemble && !reducedMotion
-          ? Math.min(1, (now - mountTime) / 1350)
-          : 1;
+      // Photographic lunar waxing assembly on mount (skipped for reduced motion)
+      const introProgress = introAssemble && !reducedMotion ? Math.min(1, (now - mountTime) / 720) : 1;
       const introEased = 1 - Math.pow(1 - introProgress, 4);
-      const arcReveal =
-        introEased >= 1
-          ? 1
-          : Math.max(0, Math.min(1, (introEased - 0.14) / 0.78));
+      const arcReveal = introEased >= 1 ? 1 : Math.max(0, Math.min(1, (introEased - 0.14) / 0.78));
       const arcSmooth = arcReveal * arcReveal * (3 - 2 * arcReveal);
 
       ctx.clearRect(0, 0, w, h);
-      markerHits = [];
+      markerHits.length = 0;
 
       // 1. Back orbital ring arc + markers
       drawOrbitArc(cx, cy, rx, ry, tiltCos, tiltSin, false, boost, dpr, arcSmooth);
@@ -651,17 +681,13 @@ export function Moon({
       ctx.fillStyle = pal.disc;
       ctx.fill();
 
-      const rimGrad = ctx.createRadialGradient(
-        cx - R * 0.28,
-        cy - R * 0.16,
-        R * 0.45,
-        cx,
-        cy,
-        R,
-      );
+      const rimGrad = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.16, R * 0.45, cx, cy, R);
       rimGrad.addColorStop(0, `${pal.rimInner}${(0.06 + boost * 0.08) * arcSmooth})`);
       rimGrad.addColorStop(0.84, `${pal.rimMid}${(0.05 + boost * 0.08) * arcSmooth})`);
-      rimGrad.addColorStop(0.97, `${pal.rimEdge}${(activeTheme === 'paper' ? 0.14 : 0.22 + boost * 0.18) * arcSmooth}`);
+      rimGrad.addColorStop(
+        0.97,
+        `${pal.rimEdge}${(activeTheme === 'paper' ? 0.14 : 0.22 + boost * 0.18) * arcSmooth})`,
+      );
       rimGrad.addColorStop(1, `${pal.rimEdge}${0.02 * arcSmooth})`);
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
@@ -674,24 +700,7 @@ export function Moon({
       const cosX = Math.cos(pitch);
       const sinX = Math.sin(pitch);
 
-      visibleCraterIdx.length = 0;
-      for (let i = 0; i < craters.length; i++) {
-        const c = craters[i];
-        const x1 = c.dir[0] * cosY + c.dir[2] * sinY;
-        const z1 = -c.dir[0] * sinY + c.dir[2] * cosY;
-        const y2 = c.dir[1] * cosX - z1 * sinX;
-        const z2 = c.dir[1] * sinX + z1 * cosX;
-        rotCraterX[i] = x1;
-        rotCraterY[i] = y2;
-        rotCraterZ[i] = z2;
-        if (z2 > -c.radius * 1.4) {
-          visibleCraterIdx.push(i);
-        }
-      }
-
-      for (let b = 0; b < 8; b++) {
-        buckets[b].length = 0;
-      }
+      lengths.fill(0);
 
       const maxDotR = Math.max(0.6, R / (variant === 'hero' ? 168 : 96));
       // Smoothly interpolate sun direction toward cursor target when pointerLight is enabled
@@ -702,8 +711,13 @@ export function Moon({
       const lLen = Math.hypot(curLx, curLy, curLz) || 1;
       const lx = curLx / lLen;
       const ly = curLy / lLen;
-      const lz = curLz / lLen-phase*1.25;
+      const lz = curLz / lLen - phase * 1.25;
 
+      // Rotate the sun into object space once per frame for crater lighting.
+      const sunZ = -ly * sinX + lz * cosX;
+      const localX = lx * cosY - sunZ * sinY;
+      const localY = ly * cosX + lz * sinX;
+      const localZ = lx * sinY + sunZ * cosY;
       for (let i = 0; i < samples.length; i++) {
         const s = samples[i];
         const x1 = s.x * cosY + s.z * sinY;
@@ -715,29 +729,18 @@ export function Moon({
 
         const ndl = x1 * lx + y2 * ly + z2 * lz;
         const wrap = Math.max(0, (ndl + 0.24) / 1.24);
-        let lum = Math.pow(wrap, 1.48) * s.albedo * 0.92;
+        let lum = diffuse[Math.min(levels, Math.round(wrap * levels))] * s.albedo * 0.92;
 
-        const rim = Math.pow(1 - z2, 2.7);
+        const rim = limb[Math.round((1 - z2) * levels)];
         const rimLight = Math.max(0, ndl + 0.45);
         lum += rim * rimLight * (0.34 + boost * 0.16);
 
         let craterDark = 0;
         let craterBright = 0;
-        for (let k = 0; k < visibleCraterIdx.length; k++) {
-          const ci = visibleCraterIdx[k];
-          const c = craters[ci];
-          const dx = x1 - rotCraterX[ci];
-          const dy = y2 - rotCraterY[ci];
-          const dz = z2 - rotCraterZ[ci];
-          const dist = Math.hypot(dx, dy, dz);
-          const r = c.radius;
-          if (dist < r * 1.18) {
-            const u = dist / r;
-            const invD = dist > 0.0001 ? 1 / dist : 0;
-            const tx = dx * invD;
-            const ty = dy * invD;
-            const tz = dz * invD;
-            const align = tx * lx + ty * ly + tz * lz;
+        if (s.relief) {
+          for (const c of s.relief) {
+            const u = c.u;
+            const align = c.x * localX + c.y * localY + c.z * localZ;
 
             if (u < 1.0) {
               if (align > -0.1) {
@@ -786,17 +789,24 @@ export function Moon({
         const clamped = Math.min(1, lum * light + boost * 0.12) * (0.24 + 0.76 * reveal);
         const px = cx + x1 * R;
         const py = cy - y2 * R;
-        const dotR = maxDotR * (0.45 + 0.55 * reveal) * (0.3 + Math.pow(clamped, 0.78) * 0.74);
+        const dotR =
+          maxDotR * (0.45 + 0.55 * reveal) * (0.3 + radiusCurve[Math.round(clamped * levels)] * 0.74);
 
         const bucket = Math.min(pal.dots.length - 1, Math.floor(clamped * pal.dots.length));
-        buckets[bucket].push(px, py, dotR);
+        const points = buckets[bucket];
+        const offset = lengths[bucket];
+        points[offset] = px;
+        points[offset + 1] = py;
+        points[offset + 2] = dotR;
+        lengths[bucket] += 3;
       }
 
       for (let b = 0; b < pal.dots.length; b++) {
         const arr = buckets[b];
-        if (arr.length === 0) continue;
+        const count = lengths[b];
+        if (!count) continue;
         ctx.beginPath();
-        for (let i = 0; i < arr.length; i += 3) {
+        for (let i = 0; i < count; i += 3) {
           const px = arr[i];
           const py = arr[i + 1];
           const pr = arr[i + 2];
@@ -807,17 +817,31 @@ export function Moon({
         ctx.fill();
       }
 
-      if(state?.concentrated){
+      if (state?.concentrated) {
         // Hairline fault branches across the lit face when ownership is concentrated.
         ctx.save();
-        ctx.translate(cx,cy);
-        ctx.scale(R,R);
+        ctx.translate(cx, cy);
+        ctx.scale(R, R);
         ctx.beginPath();
-        ctx.moveTo(-.58,-.8);
-        for(const [x,y] of [[-.42,-.61],[-.45,-.5],[-.23,-.32],[-.26,-.27],[-.08,-.04],[-.12,.14],[.06,.38]])ctx.lineTo(x,y);
-        ctx.moveTo(-.23,-.32);ctx.lineTo(-.08,-.36);ctx.lineTo(.04,-.29);
-        ctx.strokeStyle=activeTheme==='paper'?'#713f2e':'#f3bc91';
-        ctx.globalAlpha=.8 * arcSmooth;ctx.lineWidth=.012;ctx.stroke();ctx.restore();
+        ctx.moveTo(-0.58, -0.8);
+        for (const [x, y] of [
+          [-0.42, -0.61],
+          [-0.45, -0.5],
+          [-0.23, -0.32],
+          [-0.26, -0.27],
+          [-0.08, -0.04],
+          [-0.12, 0.14],
+          [0.06, 0.38],
+        ])
+          ctx.lineTo(x, y);
+        ctx.moveTo(-0.23, -0.32);
+        ctx.lineTo(-0.08, -0.36);
+        ctx.lineTo(0.04, -0.29);
+        ctx.strokeStyle = activeTheme === 'paper' ? '#713f2e' : '#f3bc91';
+        ctx.globalAlpha = 0.8 * arcSmooth;
+        ctx.lineWidth = 0.012;
+        ctx.stroke();
+        ctx.restore();
       }
       // 4. Crisp luminous limb arc (sweeps progressively during assembly)
       if (arcSmooth > 0.01) {
@@ -846,17 +870,22 @@ export function Moon({
 
       if (!notified && introProgress === 1) {
         notified = true;
+        canvas.dataset.rendered = 'true';
         onReady?.();
       }
 
-      if (!reducedMotion || Math.abs(velYaw) > 0.002 || Math.abs(velPitch) > 0.002 || isDragging) {
+      if (!reducedMotion) {
         rafId = requestAnimationFrame(render);
       }
     }
 
     const grabEl = grabRef.current;
     const onPointerDown = (e: PointerEvent) => {
-      if (!interactive) return;
+      if (!interactive || !e.isPrimary || e.button !== 0 || pointerId !== null) return;
+      pointerId = e.pointerId;
+      lastMove = e.timeStamp;
+      spin = 0;
+      setHoverTip(null);
       isDragging = true;
       setDragging(true);
       lastX = e.clientX;
@@ -864,25 +893,38 @@ export function Moon({
       velYaw = 0;
       velPitch = 0;
       grabEl?.setPointerCapture(e.pointerId);
-      if (reducedMotion) rafId = requestAnimationFrame(render);
+      if (reducedMotion) redraw();
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!isDragging) return;
+      if (pointerId !== e.pointerId) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;
       lastY = e.clientY;
-      yaw += dx * 0.0075;
-      pitch = Math.max(-0.55, Math.min(0.55, pitch + dy * 0.0055));
-      velYaw = dx * 0.14;
-      velPitch = dy * 0.09;
+      const turn = dx * 0.0075;
+      const lift = dy * 0.0055;
+      yaw += turn;
+      pitch = Math.max(-0.55, Math.min(0.55, pitch + lift));
+      const seconds = Math.max(0.004, (e.timeStamp - lastMove) / 1000);
+      lastMove = e.timeStamp;
+      const blend = 1 - Math.exp(-seconds * 26);
+      velYaw += (Math.max(-4, Math.min(4, turn / seconds)) - velYaw) * blend;
+      velPitch += (Math.max(-1.8, Math.min(1.8, lift / seconds)) - velPitch) * blend;
+      if (reducedMotion) redraw();
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      if (!isDragging) return;
+      if (pointerId !== e.pointerId) return;
+      pointerId = null;
       isDragging = false;
       setDragging(false);
+      const coast =
+        reducedMotion || e.type !== 'pointerup'
+          ? 0
+          : Math.exp(-Math.max(0, e.timeStamp - lastMove - 16) / 35);
+      velYaw *= coast;
+      velPitch *= coast;
       try {
         grabEl?.releasePointerCapture(e.pointerId);
       } catch {
@@ -891,7 +933,7 @@ export function Moon({
     };
 
     const onAmbientLight = (e: PointerEvent) => {
-      if (!pointerLight || isDragging || reducedMotion) return;
+      if (!visible || isDragging || reducedMotion || e.pointerType === 'touch') return;
       const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
       const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
       const raw = normalize(LIGHT[0] + nx * 0.34, LIGHT[1] - ny * 0.24, LIGHT[2]);
@@ -901,6 +943,7 @@ export function Moon({
     };
 
     const onMarkerHover = (e: PointerEvent) => {
+      if (!visible || !markersRef.current?.length) return;
       if (isDragging || markerHits.length === 0) {
         setHoverTip(null);
         return;
@@ -935,18 +978,34 @@ export function Moon({
 
     if (grabEl && interactive) {
       grabEl.addEventListener('pointerdown', onPointerDown);
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
-      window.addEventListener('pointercancel', onPointerUp);
+      grabEl.addEventListener('pointermove', onPointerMove);
+      grabEl.addEventListener('pointerup', onPointerUp);
+      grabEl.addEventListener('pointercancel', onPointerUp);
+      grabEl.addEventListener('lostpointercapture', onPointerUp);
     }
 
-    const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;redraw()});
+    // Static heroes have no follow-up animation to hide a blank frame. Paint on mount
+    // without waiting for both the first intersection callback and the next refresh.
+    if (variant === 'hero' && reducedMotion) {
+      const rect = canvas.getBoundingClientRect();
+      visible = rect.top < innerHeight && rect.bottom > 0;
+      if (visible) render(performance.now());
+    }
+    const observer = new IntersectionObserver((entries) => {
+      const next = entries[entries.length - 1].isIntersecting;
+      if (visible === next) return;
+      visible = next;
+      redraw();
+    });
     observer.observe(canvas);
-    document.addEventListener('visibilitychange',redraw);
-    motion.addEventListener('change',redraw);
+    document.addEventListener('visibilitychange', redraw);
+    motion.addEventListener('change', redraw);
     return () => {
-      document.removeEventListener('visibilitychange',redraw);
-      invalidate.current=()=>{};observer.disconnect();motion.removeEventListener('change',redraw);
+      document.removeEventListener('visibilitychange', redraw);
+      delete canvas.dataset.rendered;
+      invalidate.current = () => {};
+      observer.disconnect();
+      motion.removeEventListener('change', redraw);
       cancelAnimationFrame(rafId);
       ro.disconnect();
       themeObserver.disconnect();
@@ -956,9 +1015,10 @@ export function Moon({
       window.removeEventListener('pointermove', onMarkerHover);
       if (grabEl && interactive) {
         grabEl.removeEventListener('pointerdown', onPointerDown);
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerup', onPointerUp);
-        window.removeEventListener('pointercancel', onPointerUp);
+        grabEl.removeEventListener('pointermove', onPointerMove);
+        grabEl.removeEventListener('pointerup', onPointerUp);
+        grabEl.removeEventListener('pointercancel', onPointerUp);
+        grabEl.removeEventListener('lostpointercapture', onPointerUp);
       }
     };
   }, [variant, interactive, pointerLight, introAssemble, paused, onReady]);
