@@ -1,0 +1,21 @@
+# Dependencies & local build artifacts
+node_modules
+.next
+.data
+.vercel
+*.tsbuildinfo
+
+# Local environment files
+.env
+.env*.local
+.env.*
+
+# CI, tests, documentation & standalone container manifests
+.github
+docs
+tests
+AGENTS.md
+README.md
+service/Dockerfile
+service/Dockerfile.dockerignore
+service/network-policy.yaml

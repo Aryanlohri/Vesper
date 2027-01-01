@@ -11,7 +11,8 @@ out
 .data
 public/rrweb.js
 
-# TypeScript / OS
+# TypeScript / OS / Vercel
+.vercel
 next-env.d.ts
 *.tsbuildinfo
 .DS_Store
