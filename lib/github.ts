@@ -1,5 +1,5 @@
-import {validOwner,validRepo} from './validation';
-import {suspended,audit} from './policy';
+import {validOwner,validRepo} from './validation.ts';
+import {suspended,audit} from './policy.ts';
 import { OBSERVATORY } from './observatory.ts';
 
 const pending=new Map<string,Promise<unknown>>();
@@ -19,18 +19,52 @@ async function boundedText(res:Response,limit=3000000){
  return text+decoder.decode();
  }finally{await reader.cancel().catch(()=>{})}
 }
+const GITHUB_API_ORIGIN = 'https://api.github.com';
+
+export function githubApiUrl(path: string): string {
+  if (!path.startsWith('/') || path.startsWith('//') || /[\\\s@]|[\u0000-\u001f\u007f]/.test(path)) {
+    throw new GitHubError(400, 'Invalid GitHub API path.');
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(path, GITHUB_API_ORIGIN);
+  } catch {
+    throw new GitHubError(400, 'Invalid GitHub API path.');
+  }
+  let traversal = false;
+  try {
+    traversal = parsed.pathname.split('/').some((seg) => {
+      const decoded = decodeURIComponent(seg);
+      return decoded === '.' || decoded === '..';
+    });
+  } catch {
+    traversal = true;
+  }
+  if (
+    parsed.origin !== GITHUB_API_ORIGIN ||
+    parsed.username ||
+    parsed.password ||
+    traversal ||
+    !/^\/(?:users|orgs|repos)\//.test(parsed.pathname)
+  ) {
+    throw new GitHubError(400, 'Invalid GitHub API path.');
+  }
+  return parsed.toString();
+}
+
 export async function ghFetch<T>(path:string):Promise<T>{
- if(!path.startsWith('/')||path.startsWith('//')||suspended('github'))throw new GitHubError(503,'GitHub analysis is paused.');
- const inflight=pending.get(path);
+ if(suspended('github'))throw new GitHubError(503,'GitHub analysis is paused.');
+ const verifiedUrl = githubApiUrl(path);
+ const inflight=pending.get(verifiedUrl);
  if(inflight)return inflight as Promise<T>;
  if(pending.size>=48||Date.now()<nextAttempt)throw new GitHubError(503,'GitHub is busy. Please retry shortly.');
- const task=load<T>(path).then(v=>{failures=0;return v},err=>{
+ const task=load<T>(verifiedUrl).then(v=>{failures=0;return v},err=>{
  if(!(err instanceof GitHubError)||err.status>=500){
  if(++failures>=8){nextAttempt=Date.now()+30000;failures=0;audit('upstream')}
  }
  throw err;
- }).finally(()=>pending.delete(path));
- pending.set(path,task);
+ }).finally(()=>pending.delete(verifiedUrl));
+ pending.set(verifiedUrl,task);
  return task;
 }
 // Cached, rate-limit-aware GitHub REST helpers for Vesper.
@@ -53,8 +87,7 @@ export class GitHubError extends Error {
   }
 }
 
-async function load<T>(path: string): Promise<T> {
-  const url = `https://api.github.com${path}`;
+async function load<T>(url: string): Promise<T> {
   const now = Date.now();
   const cached = memCache.get(url);
   if (cached && cached.expiresAt > now) {
@@ -109,9 +142,10 @@ async function load<T>(path: string): Promise<T> {
 }
 
 export async function ghFetchText(path: string, accept: string): Promise<string> {
-  if (!path.startsWith('/') || path.startsWith('//') || suspended('github')) {
+  if (suspended('github')) {
     throw new GitHubError(503, 'Unavailable.');
   }
+  const url = githubApiUrl(path);
   const headers: Record<string, string> = {
     Accept: accept,
     'User-Agent': OBSERVATORY.userAgent,
@@ -120,7 +154,7 @@ export async function ghFetchText(path: string, accept: string): Promise<string>
   if (process.env.GITHUB_TOKEN) {
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
-  const res = await fetch(`https://api.github.com${path}`, {
+  const res = await fetch(url, {
     headers,
     cache: 'no-store',
     redirect: 'error',
@@ -416,7 +450,9 @@ export async function getRepoForensics(owner: string, repoName: string): Promise
 
   // Fetch detailed stats for up to 12 most recent commits to compute real Blast Radius hotspots
   // without burning the unauthenticated rate limit.
-  const sampleCommits = commits.slice(0, 12);
+  const sampleCommits = commits
+    .filter((c) => typeof c?.sha === 'string' && /^[a-f0-9]{3,64}$/i.test(c.sha))
+    .slice(0, 12);
   const detailed = await Promise.all(
     sampleCommits.map((c) =>
       ghFetch<any>(`/repos/${o}/${r}/commits/${c.sha}`).catch(() => null),
@@ -509,6 +545,7 @@ export async function getRepoForensics(owner: string, repoName: string): Promise
                 version: q.version,
               })),
             }),
+            redirect: 'error',
             signal: controller.signal,
             cache: 'no-store',
           });

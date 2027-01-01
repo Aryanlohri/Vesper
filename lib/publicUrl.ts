@@ -83,7 +83,7 @@ export async function probePublic(input: string, signal: AbortSignal) {
     });
     const received = performance.now();
     const status = res.statusCode || 502;
-    if ([301, 302, 303, 307, 308].includes(status) && res.headers.location) {
+    if ([301, 302, 303, 307, 308].includes(status) && typeof res.headers.location === 'string' && res.headers.location) {
       res.destroy();
       target = parsePublicUrl(new URL(res.headers.location, target).href);
       continue;
