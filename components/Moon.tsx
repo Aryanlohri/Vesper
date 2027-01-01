@@ -172,16 +172,16 @@ const THEME_PALETTES: Record<
   }
 > = {
   eclipse: {
-    // Whisper-warm champagne/bone starlight corona around a deep matte obsidian core
+    // Realistic mineral ivory/bone lunar surface with a whisper-warm starlight corona around a deep obsidian core
     dots: [
-      'rgba(116, 102, 86, 0.21)',
-      'rgba(146, 128, 108, 0.35)',
-      'rgba(176, 156, 132, 0.49)',
-      'rgba(202, 182, 156, 0.63)',
-      'rgba(222, 204, 180, 0.76)',
-      'rgba(238, 224, 204, 0.88)',
-      'rgba(248, 238, 224, 0.94)',
-      'rgba(255, 250, 242, 0.99)',
+      'rgba(104, 100, 95, 0.2)',
+      'rgba(132, 126, 118, 0.34)',
+      'rgba(160, 154, 144, 0.48)',
+      'rgba(186, 180, 170, 0.62)',
+      'rgba(210, 204, 194, 0.75)',
+      'rgba(228, 224, 216, 0.87)',
+      'rgba(242, 240, 235, 0.94)',
+      'rgba(252, 251, 248, 0.99)',
     ],
     disc: '#070606',
     rimInner: 'rgba(238, 206, 168, ',
@@ -347,7 +347,6 @@ export function Moon({
     let lastX = 0;
     let lastY = 0;
     let rafId = 0;
-    let stride=1, slow=0, fast=0;
     let lastTime = performance.now();
     const mountTime = performance.now();
 
@@ -581,16 +580,8 @@ export function Moon({
 
     function render(now: number) {
       if (!canvas || !ctx || document.hidden || !visible) return;
-      const elapsed=now-lastTime;
-      if (!reducedMotion && elapsed>0 && elapsed<250) {
-        slow=elapsed>27?slow+1:Math.max(0,slow-1);
-        fast=elapsed<21?fast+1:0;
-        if(slow>=16){stride=Math.min(3,stride+1);slow=0}
-        if(fast>=100){stride=Math.max(1,stride-1);fast=0}
-      }
-      const state=healthRef.current;
-      const light=state?(0.52+0.48*state.readiness/100)*(state.dormant?0.66:1):1;
-      const step=reducedMotion?1:stride;
+      const state = healthRef.current;
+      const light = state ? (0.52 + (0.48 * state.readiness) / 100) * (state.dormant ? 0.66 : 1) : 1;
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
@@ -703,7 +694,7 @@ export function Moon({
           : 1;
       const introEased = 1 - Math.pow(1 - introProgress, 3);
 
-      for (let i = 0; i < samples.length; i+=step) {
+      for (let i = 0; i < samples.length; i++) {
         const s = samples[i];
         const x1 = s.x * cosY + s.z * sinY;
         const z1 = -s.x * sinY + s.z * cosY;
@@ -782,7 +773,7 @@ export function Moon({
         const clamped = Math.min(1, lum * light + boost * 0.12) * (0.35 + 0.65 * introEased);
         const px = cx + x1 * R;
         const py = cy - y2 * R;
-        const dotR = maxDotR * Math.sqrt(step) * (0.3 + Math.pow(clamped, 0.78) * 0.74);
+        const dotR = maxDotR * (0.3 + Math.pow(clamped, 0.78) * 0.74);
 
         const bucket = Math.min(pal.dots.length - 1, Math.floor(clamped * pal.dots.length));
         buckets[bucket].push(px, py, dotR);
