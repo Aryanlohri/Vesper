@@ -1,4 +1,5 @@
 import {redactSecrets} from './diffScan.ts';
+import { OBSERVATORY } from './observatory.ts';
 export type Postmortem = {
   title: string;
   severity: 'SEV-1' | 'SEV-2' | 'SEV-3';
@@ -151,7 +152,7 @@ export function parseCrashLog(raw: string): Postmortem {
     `### Incident Postmortem — ${title}`,
     `- **Severity:** ${severity}`,
     `- **Category:** ${category}`,
-    blameFiles.length ? `- **Primary suspect files:** ${blameFiles.map((f) => `\`${f}\``).join(', ')}` : '',
+    blameFiles.length ? `- **Primary suspect files:** ${blameFiles.map((f) => `\`${f}\``).join(', ')}` : null,
     ``,
     `#### Root Cause`,
     rootCause,
@@ -161,8 +162,10 @@ export function parseCrashLog(raw: string): Postmortem {
     ``,
     `#### Action Items`,
     ...checklist.map((c) => `- [ ] ${c}`),
+    ``,
+    `_${OBSERVATORY.name} (${OBSERVATORY.station}) · ${OBSERVATORY.colophon}_`,
   ]
-    .filter(Boolean)
+    .filter((line) => line !== null)
     .join('\n');
 
   return {

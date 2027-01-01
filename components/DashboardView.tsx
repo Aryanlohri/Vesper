@@ -11,6 +11,7 @@ import { detectIntent, MODULES } from '@/lib/router';
 import { clearHistory, readHistory, type HistoryEntry } from '@/lib/history';
 import { useTone } from './ToneContext';
 import { Moon } from './Moon';
+import { OBSERVATORY } from '@/lib/observatory';
 
 export type DashboardRepo = {
   full_name: string;
@@ -54,8 +55,9 @@ export function DashboardView({
       ``,
       ...items.map((it) => `• *${it.label}* — ${it.metric ?? 'Checked'} (${window.location.origin}${it.href})`),
       ``,
-      watchlist.length ? `Pinned watchlist: ${watchlist.join(', ')}` : '',
-    ].filter(Boolean);
+      ...(watchlist.length ? [`Pinned watchlist: ${watchlist.join(', ')}`, ''] : []),
+      `_${OBSERVATORY.name} (${OBSERVATORY.station}) · ${OBSERVATORY.creator.name}_`,
+    ];
     if(!await copy(lines.join('\n')))return;
     notify('Repository digest copied.');
   };

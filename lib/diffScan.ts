@@ -1,3 +1,5 @@
+import { OBSERVATORY } from './observatory.ts';
+
 export type DiffFinding = {
   id: string;
   severity: 'high' | 'medium' | 'low';
@@ -237,7 +239,7 @@ export function scanGitDiff(rawDiff: string): DiffScanReport {
     `### PR Crime Scene Review`,
     `- **Risk Score:** ${recklessnessScore}/100`,
     `- **Diff size:** ${filesChanged} files (+${additions} / -${deletions})`,
-    secretsRedacted > 0 ? `- **Secrets auto-redacted:** ${secretsRedacted}` : '',
+    secretsRedacted > 0 ? `- **Secrets auto-redacted:** ${secretsRedacted}` : null,
     `- **Summary:** ${executiveVerdict}`,
     ``,
     findings.length
@@ -248,8 +250,10 @@ export function scanGitDiff(rawDiff: string): DiffScanReport {
           )
           .join('\n')
       : `_No flagged patterns._`,
+    ``,
+    `_${OBSERVATORY.name} (${OBSERVATORY.station}) · ${OBSERVATORY.colophon}_`,
   ]
-    .filter(Boolean)
+    .filter((line) => line !== null)
     .join('\n');
 
   const sarifObj = {
@@ -259,8 +263,9 @@ export function scanGitDiff(rawDiff: string): DiffScanReport {
       {
         tool: {
           driver: {
-            name: 'Vesper PR Crime Scene',
-            informationUri: 'https://github.com/Aryanlohri/Vesper',
+            name: `${OBSERVATORY.name} PR Crime Scene`,
+            organization: OBSERVATORY.creator.name,
+            informationUri: OBSERVATORY.repository,
             rules: RULES.map((r) => ({
               id: r.ruleId,
               shortDescription: { text: r.rule },

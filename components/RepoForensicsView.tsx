@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import type { RepoForensicsReport } from '@/lib/github';
 import { downloadSvgCard } from '@/lib/cardExport';
 import { recordHistory } from '@/lib/history';
+import { OBSERVATORY } from '@/lib/observatory';
 import { playTick } from '@/lib/sound';
 import { useTone } from './ToneContext';
 import { ActivityStrip } from './ActivityStrip';
@@ -160,6 +161,8 @@ export function RepoForensicsView({
       ``,
       `## README Badge`,
       `![Vesper Grade](${window.location.origin}/api/badge/${data.repo.full_name}?metric=grade)`,
+      ``,
+      `_${OBSERVATORY.name} (${OBSERVATORY.station}) · ${OBSERVATORY.colophon}_`,
     ].join('\n');
     if(!await copy(md,'markdown'))return;
     notify('Full dossier Markdown copied.');
