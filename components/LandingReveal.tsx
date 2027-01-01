@@ -2,6 +2,7 @@
 
 import { Moon } from './Moon';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 const SEEN_KEY = 'wg:intro-seen-v2';
 const MAX_WAIT = 3600;
@@ -11,6 +12,14 @@ const faces = [
   '400 1em "DM Sans"',
   '400 1em "IBM Plex Mono"',
 ];
+const secondaryFaces = [
+  '500 1em "DM Sans"',
+  '600 1em "DM Sans"',
+  '700 1em "DM Sans"',
+  '500 1em "IBM Plex Mono"',
+  '600 1em "IBM Plex Mono"',
+];
+const LOCAL_ROUTES = ['/blackbox', '/crime-scene', '/arena'] as const;
 
 function finish() {
   document.documentElement.dataset.intro = 'seen';
@@ -22,6 +31,7 @@ function finish() {
 }
 
 export function LandingReveal({ heroReady }: { heroReady: boolean }) {
+  const router = useRouter();
   const [phase, setPhase] = useState<'loading' | 'opening' | 'done'>('loading');
   const [fonts, setFonts] = useState(0);
   const [expired, setExpired] = useState(false);
@@ -75,6 +85,21 @@ export function LandingReveal({ heroReady }: { heroReady: boolean }) {
         });
     }
 
+    // Warm remaining UI font weights, runtime chunks, and local tools during the
+    // reveal window so opening the landing page and entering workspaces is seamless.
+    for (const face of secondaryFaces) {
+      document.fonts.load(face).catch(() => []);
+    }
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (!saveData) {
+      void import('lenis').catch(() => {});
+      void import('astronomy-engine').catch(() => {});
+      void import('./Dossier').catch(() => {});
+      for (const route of LOCAL_ROUTES) {
+        router.prefetch(route);
+      }
+    }
+
     return () => {
       active = false;
       window.clearTimeout(deadline);
@@ -83,7 +108,7 @@ export function LandingReveal({ heroReady }: { heroReady: boolean }) {
       window.removeEventListener('touchmove', skip);
       motion.removeEventListener('change', skip);
     };
-  }, [done]);
+  }, [done, router]);
 
   useEffect(() => {
     if (phase !== 'loading' || (!ready && !expired)) return;
