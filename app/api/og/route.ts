@@ -1,3 +1,5 @@
+import { OBSERVATORY } from '@/lib/observatory';
+
 function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -43,7 +45,7 @@ export async function GET(req: Request) {
   <text x="86" y="342" fill="${accent}" font-family="Georgia, serif" font-style="italic" font-size="82">${esc(stat)}</text>
   <text x="86" y="408" fill="${muted}" font-family="system-ui, sans-serif" font-size="24">${esc(subtitle)}</text>
   <line x1="86" y1="504" x2="660" y2="504" stroke="${line}"/>
-  <text x="86" y="544" fill="${muted}" font-family="ui-monospace, monospace" font-size="15" letter-spacing="2">VESPER · OBS-01</text>
+  <text x="86" y="544" fill="${muted}" font-family="ui-monospace, monospace" font-size="15" letter-spacing="2">${esc(`${OBSERVATORY.name.toUpperCase()} · ${OBSERVATORY.station} · ${OBSERVATORY.creator.name.toUpperCase()}`)}</text>
 </svg>`;
 
   return new Response(svg, {

@@ -1,5 +1,6 @@
 import { download } from '@/lib/download';
-import {redactSecrets} from './diffScan';
+import { redactSecrets } from './diffScan';
+import { OBSERVATORY } from './observatory';
 export function downloadSvgCard({
   filename,
   title,
@@ -46,7 +47,7 @@ export function downloadSvgCard({
   <text x="64" y="228" fill="${accent}" font-family="Inter, system-ui, sans-serif" font-size="54" font-weight="700">${esc(stat)}</text>
   <text x="64" y="274" fill="#d3d6dc" font-family="Inter, system-ui, sans-serif" font-size="20">${esc(subtitle)}</text>
   <text x="64" y="362" fill="#9297a0" font-family="ui-monospace, monospace" font-size="15">${esc(wrapQuote)}</text>
-  <text x="64" y="438" fill="#6d7480" font-family="ui-monospace, monospace" font-size="13">VESPER · ORBITAL CODE FORENSICS</text>
+  <text x="64" y="438" fill="#6d7480" font-family="ui-monospace, monospace" font-size="13">${esc(`${OBSERVATORY.name.toUpperCase()} · ORBITAL CODE FORENSICS · ${OBSERVATORY.creator.name.toUpperCase()}`)}</text>
 </svg>`;
 
   download(filename,'svg',()=>svg);
