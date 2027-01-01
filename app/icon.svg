@@ -1,16 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0b0b0b"/>
   <defs>
-    <radialGradient id="g" cx="35%" cy="35%" r="68%">
-      <stop offset="0%" stop-color="#e8f6ff"/>
-      <stop offset="52%" stop-color="#9ccbff"/>
-      <stop offset="100%" stop-color="#1b2638"/>
+    <radialGradient id="bgGlow" cx="38%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#191613"/>
+      <stop offset="58%" stop-color="#0b0a09"/>
+      <stop offset="100%" stop-color="#060606"/>
     </radialGradient>
+    <linearGradient id="crescent" x1="18%" y1="16%" x2="72%" y2="86%">
+      <stop offset="0%" stop-color="#fffaf2"/>
+      <stop offset="52%" stop-color="#efe2cd"/>
+      <stop offset="100%" stop-color="#baa386"/>
+    </linearGradient>
+    <linearGradient id="orbitGrad" x1="0%" y1="80%" x2="100%" y2="20%">
+      <stop offset="0%" stop-color="#e8d6be" stop-opacity="0.2"/>
+      <stop offset="65%" stop-color="#f5e7d2" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#fff9f0" stop-opacity="0.98"/>
+    </linearGradient>
   </defs>
-  <ellipse cx="32" cy="34" rx="26" ry="7" fill="none" stroke="#cfeaff" stroke-opacity="0.45" stroke-width="1.2" transform="rotate(-18 32 34)"/>
-  <circle cx="32" cy="32" r="18" fill="url(#g)"/>
-  <circle cx="26" cy="28" r="3.4" fill="#172438" fill-opacity="0.42"/>
-  <circle cx="34" cy="24" r="2.2" fill="#172438" fill-opacity="0.32"/>
-  <circle cx="31" cy="37" r="2.7" fill="#172438" fill-opacity="0.28"/>
-  <circle cx="54" cy="27" r="2" fill="#eef8ff"/>
+  <rect width="64" height="64" rx="15" fill="url(#bgGlow)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" fill="none" stroke="#efe2cd" stroke-opacity="0.18" stroke-width="1"/>
+  <!-- Outer delicate observatory meridian ring & micro ticks -->
+  <circle cx="32" cy="32" r="24.5" fill="none" stroke="#efe2cd" stroke-opacity="0.14" stroke-width="0.9" stroke-dasharray="1.8 3.6"/>
+  <path d="M 32 3.5 V 7.5 M 32 56.5 V 60.5 M 3.5 32 H 7.5 M 56.5 32 H 60.5" stroke="#efe2cd" stroke-opacity="0.28" stroke-width="1" stroke-linecap="round"/>
+
+  <g transform="rotate(-24 32 32)">
+    <!-- Back orbital arc -->
+    <path d="M 7.5 32 A 24.5 7.4 0 0 1 56.5 32" fill="none" stroke="#e8d6be" stroke-opacity="0.24" stroke-width="1.35" stroke-dasharray="2.4 3.4" stroke-linecap="round"/>
+    <!-- Dark matte lunar core -->
+    <circle cx="32" cy="32" r="14.5" fill="#080707" stroke="#f2e4ce" stroke-opacity="0.28" stroke-width="1.1"/>
+    <!-- Waxing champagne-ivory crescent -->
+    <path d="M 32 17.5 A 14.5 14.5 0 1 0 32 46.5 A 8.4 14.5 0 1 1 32 17.5 Z" fill="url(#crescent)"/>
+    <!-- Front orbital sweep -->
+    <path d="M 7.5 32 A 24.5 7.4 0 0 0 56.5 32" fill="none" stroke="url(#orbitGrad)" stroke-width="1.85" stroke-linecap="round"/>
+  </g>
+
+  <!-- Evening star flare at the orbital crest -->
+  <path d="M 54.4 16.4 Q 54.4 22.0 60.0 22.0 Q 54.4 22.0 54.4 27.6 Q 54.4 22.0 48.8 22.0 Q 54.4 22.0 54.4 16.4 Z" fill="#fffaf2"/>
+  <circle cx="54.4" cy="22.0" r="2.1" fill="#fffaf2"/>
 </svg>

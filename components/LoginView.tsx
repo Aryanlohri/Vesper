@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Moon, type MoonMarker } from './Moon';
+import { VesperMark } from './VesperMark';
 
 const ORBIT_NODES: MoonMarker[] = [
   { angle: -0.45, color: '#cfeaff', size: 1.5 },
@@ -30,7 +31,10 @@ export function LoginView({
     <main className="auth-shell">
       <section className="auth-visual auth-bookplate">
         <div className="auth-reticle-meta">
-          <span>Vesper · Identity</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+            <VesperMark size={15} />
+            <span>Vesper · Identity</span>
+          </span>
           <span>Scope: read:user</span>
         </div>
 

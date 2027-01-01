@@ -9,6 +9,7 @@ import { isSoundEnabled, playTick, setSoundEnabled } from '@/lib/sound';
 
 import { MODULES } from '@/lib/router';
 import { Modal, Glyph } from './Instruments';
+import { VesperMark } from './VesperMark';
 const NAV = [
   { name: 'Explore', paths: ['/dashboard', '/night-watch', '/org'], ids: ['01'] },
   {
@@ -93,7 +94,7 @@ export function SiteHeader() {
       >
         <header className="wg-nav-dock">
           <Link prefetch={false} href="/" className="wg-nav__brand" onClick={() => playTick(520, 0.03, 0.02)}>
-            <span className="wg-nav__dot" aria-hidden="true" />
+            <VesperMark size={22} />
             <span className="wg-display">Vesper</span>
           </Link>
 

@@ -125,14 +125,37 @@ select {
   font-weight: 600;
   font-size: 0.95rem;
   letter-spacing: -0.02em;
+  color: var(--text);
 }
 
-.wg-nav__dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #eef8ff, #7ebfff 68%, #1e2d44);
-  box-shadow: 0 0 10px rgba(150, 210, 255, 0.75);
+.wg-brand-mark {
+  flex-shrink: 0;
+  color: var(--phosphor);
+  filter: drop-shadow(0 0 8px rgba(var(--glow-rgb), 0.28));
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), filter 320ms ease;
+}
+
+.wg-brand-mark__star {
+  transform-origin: 21.5px 7.77px;
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+}
+
+.wg-nav__brand:hover .wg-brand-mark {
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 12px rgba(var(--glow-rgb), 0.44));
+}
+
+.wg-nav__brand:hover .wg-brand-mark__star {
+  transform: rotate(45deg) scale(1.18);
+}
+
+[data-theme="paper"] .wg-brand-mark {
+  color: var(--text);
+  filter: none;
+}
+
+[data-theme="paper"] .wg-nav__brand:hover .wg-brand-mark {
+  filter: none;
 }
 
 .wg-nav__links {
@@ -2156,11 +2179,6 @@ body {
   border-color: #ffffff;
 }
 
-[data-theme="eclipse"] .wg-nav__dot {
-  background: radial-gradient(circle at 35% 35%, #ffffff, #cbc6be 68%, #1e1e20);
-  box-shadow: 0 0 8px rgba(244, 241, 236, 0.38);
-}
-
 /* Instrument Serif editorial display styling */
 .wl-hero__title.lp-hero-title {
   font-family: var(--font-heading);
@@ -2185,9 +2203,9 @@ body {
 
 .wg-nav__brand .wg-display {
   font-family: var(--font-heading);
-  font-size: 1.24rem;
+  font-size: 1.28rem;
   font-weight: 400;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .lp-index__name {
@@ -2195,11 +2213,6 @@ body {
   font-size: 1.26rem;
   font-weight: 400;
   letter-spacing: -0.01em;
-}
-
-[data-theme="paper"] .wg-nav__dot {
-  background: #121417;
-  box-shadow: none;
 }
 
 /* Ensure every secondary dark surface honors Paper cleanly */
@@ -2526,14 +2539,6 @@ html:active-view-transition body {
 .wg-nav-shell.is-scrolled .wg-nav-dock {
   max-width: 1020px;
   border-color: var(--border-strong);
-}
-
-.wg-nav__dot {
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
-}
-
-.wg-nav__brand:hover .wg-nav__dot {
-  transform: scale(1.18);
 }
 
 [data-theme="paper"] .wg-nav-dock {
