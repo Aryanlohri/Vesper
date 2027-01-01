@@ -4,7 +4,9 @@ import { Experience } from '@/components/Experience';
 import './experience.css';
 import './refinements.css';
 
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
+import { getMetadataBase } from '@/lib/site';
 import '@fontsource/dm-sans/latin-400.css';
 import '@fontsource/dm-sans/latin-500.css';
 import '@fontsource/dm-sans/latin-600.css';
@@ -35,11 +37,26 @@ const display = localFont({
   adjustFontFallback: 'Times New Roman',
 });
 
-export const metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
-  title: 'Vesper — Orbital Engineering Intelligence',
-  description:
-    'One moon. Eleven precision lenses for code forensics, repository risk, latency probes, diff audits, and incident postmortems.',
+const TITLE = 'Vesper — Orbital Engineering Intelligence';
+const DESCRIPTION =
+  'One moon. Eleven precision lenses for code forensics, repository risk, latency probes, diff audits, and incident postmortems.';
+
+export const metadata: Metadata = {
+  metadataBase: getMetadataBase(),
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: {
+    title: TITLE,
+    description: DESCRIPTION,
+    type: 'website',
+    images: [{ url: '/api/og', width: 1200, height: 630, alt: TITLE }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: ['/api/og'],
+  },
 };
 
 // Decide before the first paint so returning visitors never see a flash of the loader.

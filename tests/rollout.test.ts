@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { probeConfig } from '../lib/probeConfig.ts';
 import { measure } from '../lib/probeClient.ts';
+import { getMetadataBase } from '../lib/site.ts';
 
 const remote = { PROBE_SERVICE_URL: 'https://worker.example', PROBE_SERVICE_KEY: 'fixture'.repeat(6) };
 test('Vercel cannot fall back to child processes or send a key over plaintext', () => {
@@ -57,4 +58,30 @@ test('client sends credentials only to the configured origin and rejects invalid
   delete process.env.PROBE_SERVICE_KEY;
   await assert.rejects(probe(), /not configured/);
   assert.equal(requests.mock.callCount(), 3);
+});
+test('metadataBase falls back from NEXT_PUBLIC_SITE_URL to Vercel hosts', () => {
+  assert.equal(
+    getMetadataBase({
+      NEXT_PUBLIC_SITE_URL: 'https://vesper.example.com',
+      VERCEL_URL: 'vesper-preview.vercel.app',
+    }).origin,
+    'https://vesper.example.com',
+  );
+  assert.equal(
+    getMetadataBase({
+      VERCEL_ENV: 'production',
+      VERCEL_PROJECT_PRODUCTION_URL: 'vesper.vercel.app',
+      VERCEL_URL: 'vesper-deploy.vercel.app',
+    }).origin,
+    'https://vesper.vercel.app',
+  );
+  assert.equal(
+    getMetadataBase({
+      VERCEL_ENV: 'preview',
+      VERCEL_PROJECT_PRODUCTION_URL: 'vesper.vercel.app',
+      VERCEL_URL: 'vesper-branch.vercel.app',
+    }).origin,
+    'https://vesper-branch.vercel.app',
+  );
+  assert.equal(getMetadataBase({}).origin, 'http://localhost:3000');
 });
