@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { OBSERVATORY } from '@/lib/observatory';
 
 export const metadata = {
   title: 'Privacy & Methodology — Vesper',
@@ -60,6 +61,14 @@ export default function PrivacyPage() {
           dossier so engineering teams know exact data coverage.
         </p>
       </section>
+
+      <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+        {OBSERVATORY.name} ({OBSERVATORY.station}) · {OBSERVATORY.colophon} (
+        <a href={OBSERVATORY.creator.url} style={{ color: 'inherit' }}>
+          @{OBSERVATORY.creator.handle}
+        </a>
+        ).
+      </p>
 
       <div style={{ display: 'flex', gap: 10 }}>
         <Link href="/dashboard" className="wg-btn wg-btn--primary wg-btn--sm">

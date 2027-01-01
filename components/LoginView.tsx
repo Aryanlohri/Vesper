@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Moon, type MoonMarker } from './Moon';
 import { VesperMark } from './VesperMark';
+import { OBSERVATORY } from '@/lib/observatory';
 
 const ORBIT_NODES: MoonMarker[] = [
   { angle: -0.45, color: '#cfeaff', size: 1.5 },
@@ -50,7 +51,9 @@ export function LoginView({
           <div className="auth-reticle-meta" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
             <span>Lat 00.0°</span>
             <span>Mode: Readonly</span>
-            <span>Obs-01</span>
+            <span>
+              {OBSERVATORY.station} · {OBSERVATORY.creator.handle}
+            </span>
           </div>
           <h2 style={{ margin: '4px 0 0', fontSize: '1.65rem', fontWeight: 400, letterSpacing: '-0.02em' }}>
             One calm workspace for all eleven forensic lenses.

@@ -10,9 +10,10 @@ import { Modal, reduced } from './Instruments';
 import { Moon, MoonStars } from './Moon';
 import { useTone } from './ToneContext';
 import { ThemeSwitcher } from './ThemeSwitcher';
+import { OBSERVATORY } from '@/lib/observatory';
 import './footer.css';
 
-const project = 'https://github.com/Aryanlohri/Vesper';
+const project = OBSERVATORY.repository;
 const groups = [
   [
     'Observatory',
@@ -436,9 +437,10 @@ export function SiteFooter() {
       )}
       {panel === 'Credits' && (
         <>
-          <h2>Vesper</h2>
+          <h2>{OBSERVATORY.name}</h2>
           <p>
-            Design and engineering by <a href="https://github.com/Aryanlohri">Aryan Lohri ↗</a>
+            Design and engineering by{' '}
+            <a href={OBSERVATORY.creator.url}>{OBSERVATORY.creator.name} ↗</a>
           </p>
           <p>Instrument Serif · DM Sans · IBM Plex Mono</p>
           <p>Lunar calculations by Astronomy Engine.</p>
@@ -465,6 +467,9 @@ export function SiteFooter() {
           <MoonStars />
           <Moon variant="full" interactive pointerLight />
           <h2>Somewhere between code and cosmos.</h2>
+          <p className="obs-label">
+            {OBSERVATORY.station} · {OBSERVATORY.creator.name}
+          </p>
         </div>
       )}
     </Modal>
@@ -479,13 +484,14 @@ export function SiteFooter() {
     return (
       <footer className="mini-foot">
         <Link prefetch={false} href="/">
-          Vesper
+          {OBSERVATORY.name}
         </Link>
         {utilities}
         <Link prefetch={false} href="/privacy">
           Privacy
         </Link>
         <a href={project}>GitHub ↗</a>
+        <a href={OBSERVATORY.creator.url}>By {OBSERVATORY.creator.name} ↗</a>
         <Top />
         {modal}
       </footer>
@@ -611,9 +617,11 @@ export function SiteFooter() {
         </div>
         <Wordmark />
         <div className="foot-credit">
-          <span>© {year} Vesper</span>
+          <span>
+            © {year} {OBSERVATORY.name}
+          </span>
           <button onClick={() => show('Changelog')}>Build history ↗</button>
-          <a href="https://github.com/Aryanlohri">Designed &amp; engineered by Aryan Lohri ↗</a>
+          <a href={OBSERVATORY.creator.url}>{OBSERVATORY.colophon} ↗</a>
         </div>
       </div>
       {modal}
