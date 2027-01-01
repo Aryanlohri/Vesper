@@ -625,24 +625,59 @@ body:has(dialog[open]) {
 .obs-duel.skip * {
   animation: none !important;
 }
+.obs-skeleton__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.obs-skeleton__ring {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  border-top-color: var(--phosphor);
+  animation: atlas-rotate 1.6s linear infinite;
+}
+.obs-skeleton__ring::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--phosphor);
+  opacity: 0.45;
+}
 .obs-skeleton {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
 }
 .obs-skeleton > * {
-  height: 110px;
-  background: linear-gradient(100deg, var(--surface) 35%, var(--surface-2), var(--surface) 65%) 0 0/280% 100%;
-  border-radius: 14px;
-  animation: loading-wave 1.8s infinite;
+  height: 112px;
+  border: 1px solid var(--border-subtle);
+  background: linear-gradient(
+    105deg,
+    var(--surface) 28%,
+    color-mix(in srgb, var(--surface-2) 85%, rgba(var(--glow-rgb), 0.14)) 50%,
+    var(--surface) 72%
+  ) 0 0/280% 100%;
+  border-radius: 16px;
+  animation:
+    loading-wave 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite,
+    develop 420ms var(--settle) backwards;
 }
+.obs-skeleton > *:nth-child(2) { animation-delay: 0s, 55ms; }
+.obs-skeleton > *:nth-child(3) { animation-delay: 0.12s, 110ms; }
+.obs-skeleton > *:nth-child(4) { animation-delay: 0.24s, 165ms; }
+.obs-skeleton > *:nth-child(5) { animation-delay: 0.36s, 220ms; }
 .obs-skeleton > section {
   grid-column: 1/-1;
   height: 220px;
 }
 @keyframes loading-wave {
   to {
-    background-position: -155% 0;
+    background-position: -180% 0;
   }
 }
 .obs-failure {
@@ -756,7 +791,7 @@ html[data-motion='reduce'] *::before {
 html[data-motion='reduce'] :is(.obs-cursor, .wg-intro) {
   display: none;
 }
-html[data-motion='reduce'] :is(.lp-reveal, .lp-enter) {
+html[data-motion='reduce'] :is(.lp-reveal, .lp-enter, .lp-flow--open .lp-step--open) {
   filter: none;
   opacity: 1;
   transform: none;

@@ -25,7 +25,9 @@ export function OrbitalLoader({
   return (
     <div className="wg-orbital-loader" role="status" aria-live="polite">
       <div className="wg-orbital-ring" aria-hidden="true">
+        <span className="wg-orbital-ring__meridian" />
         <span className="wg-orbital-ring__sat" />
+        <span className="wg-orbital-ring__core" />
       </div>
       <div className="wg-orbital-loader__title">{label}</div>
       <div className="wg-orbital-loader__steps">
