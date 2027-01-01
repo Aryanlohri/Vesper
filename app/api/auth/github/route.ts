@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   await put('oauth:' + state, verifier, 600);
   const redirectUri = `${origin}/api/auth/callback`;
   const params = new URLSearchParams({
-    client_id: process.env.GITHUB_CLIENT_ID!,
+    client_id: process.env.GITHUB_CLIENT_ID!.trim(),
     redirect_uri: redirectUri,
     code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'),
     code_challenge_method: 'S256',

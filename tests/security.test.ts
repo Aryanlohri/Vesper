@@ -129,3 +129,25 @@ test('store accepts Vercel KV_REST_API_* and rejects invalid or mixed Redis conf
     assert.equal(resolveRedisConfig({ KV_REST_API_URL: badUrl, KV_REST_API_TOKEN: 'token' }).shared, false);
   }
 });
+
+test('production OAuth checks normalize site trailing slash and enforce security invariants', async () => {
+  const { configured, randomId } = await import('../lib/sessions.ts');
+
+  const baseProd = {
+    NODE_ENV: 'production',
+    GITHUB_CLIENT_ID: 'client-id',
+    GITHUB_CLIENT_SECRET: 'client-secret',
+    AUTH_SECRET: randomId(),
+    KV_REST_API_URL: 'https://kv.example.upstash.io',
+    KV_REST_API_TOKEN: 'kv-token',
+    NEXT_PUBLIC_SITE_URL: 'https://vesper.vercel.app',
+  };
+  assert.equal(configured(baseProd), true);
+  assert.equal(configured({ ...baseProd, NEXT_PUBLIC_SITE_URL: ' https://vesper.vercel.app/ ' }), true);
+  assert.equal(configured({ ...baseProd, KV_REST_API_URL: '', KV_REST_API_TOKEN: '' }), false);
+  assert.equal(configured({ ...baseProd, NEXT_PUBLIC_SITE_URL: 'http://vesper.vercel.app' }), false);
+  assert.equal(configured({ ...baseProd, NEXT_PUBLIC_SITE_URL: 'https://vesper.vercel.app/app' }), false);
+  assert.equal(configured({ ...baseProd, AUTH_SECRET: 'replace-with-something-long-enough-32-chars' }), false);
+  assert.equal(configured({ ...baseProd, DISABLE_AUTH: '1' }), false);
+  assert.equal(configured({ ...baseProd, LOCKDOWN: '1' }), false);
+});

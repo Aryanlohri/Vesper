@@ -1,5 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
-import { get, put, erase, shared } from './store.ts';
+import { get, put, erase, shared, resolveRedisConfig } from './store.ts';
 import { suspended } from './policy.ts';
 export const SESSION_COOKIE = process.env.NODE_ENV === 'production' ? '__Host-wg_session' : 'wg_session';
 export const STATE_COOKIE =
@@ -19,24 +19,26 @@ type Identity = {
   accessToken: string;
 };
 type Session = Identity & { id: string; device: string; created: number; last: number; epoch: string };
-export function configured() {
-  const { AUTH_SECRET: s, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, NEXT_PUBLIC_SITE_URL } = process.env;
+export function configured(env: Record<string, string | undefined> = process.env) {
+  const { AUTH_SECRET: s, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, NEXT_PUBLIC_SITE_URL } = env;
+  const hasShared = env === process.env ? shared : resolveRedisConfig(env).shared;
   if (
-    suspended('auth') ||
-    !GITHUB_CLIENT_ID ||
-    !GITHUB_CLIENT_SECRET ||
+    suspended('auth', env) ||
+    !GITHUB_CLIENT_ID?.trim() ||
+    !GITHUB_CLIENT_SECRET?.trim() ||
     !s ||
     s.length < 32 ||
     /replace-with|change-me/i.test(s)
   )
     return false;
-  if (process.env.NODE_ENV !== 'production') return true;
+  if (env.NODE_ENV !== 'production') return true;
+  const site = NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, '');
   try {
     return (
-      shared &&
-      !!NEXT_PUBLIC_SITE_URL &&
-      new URL(NEXT_PUBLIC_SITE_URL).origin === NEXT_PUBLIC_SITE_URL &&
-      NEXT_PUBLIC_SITE_URL.startsWith('https://')
+      hasShared &&
+      !!site &&
+      new URL(site).origin === site &&
+      site.startsWith('https://')
     );
   } catch {
     return false;

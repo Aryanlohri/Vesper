@@ -1,11 +1,17 @@
 import { createHash } from 'node:crypto';
 export type Service = 'github' | 'probe' | 'auth';
-export function suspended(s: Service) {
-  return process.env['DISABLE_' + s.toUpperCase()] === '1' || process.env.LOCKDOWN === '1';
+export function suspended(s: Service, env: Record<string, string | undefined> = process.env) {
+  return env['DISABLE_' + s.toUpperCase()] === '1' || env.LOCKDOWN === '1';
 }
 export function siteOrigin(req: Request) {
-  const site = process.env.NEXT_PUBLIC_SITE_URL;
-  if (site) return new URL(site).origin;
+  const site = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (site) {
+    try {
+      return new URL(site).origin;
+    } catch {
+      return '';
+    }
+  }
   if (process.env.NODE_ENV === 'production') return '';
   return new URL(req.url).origin;
 }

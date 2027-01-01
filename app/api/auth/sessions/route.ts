@@ -13,11 +13,13 @@ export async function POST(req: Request) {
   if (!current) return Response.json({ error: 'Sign in required.' }, { status: 401 });
   const id = new URL(req.url).searchParams.get('revoke') || '';
   if (id === 'disconnect') {
-    const basic = Buffer.from(process.env.GITHUB_CLIENT_ID + ':' + process.env.GITHUB_CLIENT_SECRET).toString(
+    const clientId = process.env.GITHUB_CLIENT_ID?.trim() || '';
+    const clientSecret = process.env.GITHUB_CLIENT_SECRET?.trim() || '';
+    const basic = Buffer.from(clientId + ':' + clientSecret).toString(
       'base64',
     );
     const result = await fetch(
-      'https://api.github.com/applications/' + process.env.GITHUB_CLIENT_ID + '/grant',
+      'https://api.github.com/applications/' + clientId + '/grant',
       {
         method: 'DELETE',
         headers: {
