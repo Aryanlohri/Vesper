@@ -184,7 +184,16 @@ See the live [`/privacy`](http://localhost:3000/privacy) page for full methodolo
 
 ## Deployment
 
-Read the [operations guide](docs/operations.md) and [implementation checklist](docs/upgrade-checklist.md). Explorer Mode can run as one process. Production sign-in requires a trusted origin, a separate secret and an Upstash Redis store. Configure the firewall and monitoring at your provider before public rollout.
+### Vercel (Explorer Mode baseline)
+
+1. Import `Aryanlohri/Vesper` into Vercel with the **Next.js** framework preset (Node.js `24.x` is pinned via `package.json`).
+2. Deploy right away with zero environment variables to run **Explorer Mode**, **GitHub Intelligence**, **Blackbox**, **PR Crime Scene**, and **Zero-Day Orbit** (`/api/probe` stays unavailable until an isolated worker is connected; set `DISABLE_PROBE=1` if you want `/api/status` to mark probes as explicitly `Suspended`).
+3. Optional upgrades on Vercel:
+   - Set a public-only `GITHUB_TOKEN` to raise GitHub REST headroom from `60/hr` to `5,000/hr`.
+   - Set `NEXT_PUBLIC_SITE_URL`, `AUTH_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and Upstash Redis credentials to enable GitHub sign-in and shared quotas.
+   - Follow the [staged Vercel probe rollout](docs/vercel-probe.md) before enabling **Dark Matter** and **Speed Duel**.
+
+Read the [operations guide](docs/operations.md) and [implementation checklist](docs/upgrade-checklist.md) before full public rollout.
 
 ## Project Structure
 
