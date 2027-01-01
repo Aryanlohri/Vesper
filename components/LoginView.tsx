@@ -14,13 +14,17 @@ const ORBIT_NODES: MoonMarker[] = [
 export function LoginView({
   oauthReady,
   error,
+  isProd = process.env.NODE_ENV === 'production',
 }: {
   oauthReady: boolean;
   error: string | null;
+  isProd?: boolean;
 }) {
   const errorMsg =
     error === 'unconfigured'
-      ? 'GitHub OAuth keys are not set in .env.local yet. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to enable real OAuth—or enter Explorer Mode right now.'
+      ? isProd
+        ? 'GitHub sign-in is not configured for this environment yet—or enter Explorer Mode right now.'
+        : 'GitHub OAuth is not configured in .env.local yet. Add GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and a 32+ character AUTH_SECRET to enable real OAuth—or enter Explorer Mode right now.'
       : error === 'state'
         ? 'OAuth security state expired. Please try signing in again.'
         : error
@@ -86,9 +90,18 @@ export function LoginView({
 
           {!oauthReady && !error && (
             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>
-              Local setup: add <code>GITHUB_CLIENT_ID</code>, <code>GITHUB_CLIENT_SECRET</code>, and{' '}
-              <code>AUTH_SECRET</code> to <code>.env.local</code> for live GitHub OAuth (callback:{' '}
-              <code>/api/auth/callback</code>).
+              {isProd ? (
+                <>
+                  GitHub sign-in is currently unavailable on this deployment. Enter Explorer Mode
+                  below for full read-only access.
+                </>
+              ) : (
+                <>
+                  Local setup: add <code>GITHUB_CLIENT_ID</code>, <code>GITHUB_CLIENT_SECRET</code>,
+                  and <code>AUTH_SECRET</code> to <code>.env.local</code> for live GitHub OAuth
+                  (callback: <code>/api/auth/callback</code>).
+                </>
+              )}
             </div>
           )}
 

@@ -13,5 +13,11 @@ export default async function LoginPage({
   if (session) redirect('/dashboard');
 
   const sp = await searchParams;
-  return <LoginView oauthReady={isGitHubOAuthConfigured()} error={sp.error ?? null} />;
+  return (
+    <LoginView
+      oauthReady={isGitHubOAuthConfigured()}
+      error={sp.error ?? null}
+      isProd={process.env.NODE_ENV === 'production'}
+    />
+  );
 }
