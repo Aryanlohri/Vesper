@@ -108,6 +108,17 @@ function setSpotlight(e: React.MouseEvent<HTMLElement>) {
   e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
 }
 
+function UtcClock() {
+  const [utcClock, setUtcClock] = useState('');
+  useEffect(() => {
+    const tick = () => setUtcClock(new Date().toISOString().slice(11, 19) + ' UTC');
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <div className="lp-hud lp-hud--tr" aria-hidden="true">{utcClock}</div>;
+}
+
 export function LandingView({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
   const [heroReady, setHeroReady] = useState(false);
@@ -117,7 +128,6 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
   const [quickVal, setQuickVal] = useState('');
   const [whisper, setWhisper] = useState<string | null>(null);
   const [surge, setSurge] = useState(false);
-  const [utcClock, setUtcClock] = useState<string>('');
   const [hideCue, setHideCue] = useState(false);
   const moonHaloRef = useRef<HTMLDivElement>(null);
   const heroCopyRef = useRef<HTMLDivElement>(null);
@@ -128,17 +138,14 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
   const quickIntent = useMemo(() => detectIntent(quickVal), [quickVal]);
 
   useEffect(() => {
-    const tick = () => setUtcClock(new Date().toISOString().slice(11, 19) + ' UTC');
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
     let rafId = 0;
+    let previous = -1;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => {
       rafId = 0;
-      const y = reduced()?0:window.scrollY;
+      const y = reduced() ? 0 : Math.max(0, Math.min(window.scrollY, Math.max(innerHeight, 900)));
+      if (previous === y) return;
+      previous = y;
       if (y > 40) setHideCue(true);
       const t = Math.min(1, y / 680);
       if (moonHaloRef.current) {
@@ -157,11 +164,13 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
       if (!rafId) rafId = requestAnimationFrame(update);
     };
     update();
-    window.addEventListener('wg-motion',onScroll);
+    motion.addEventListener('change', onScroll);
+    window.addEventListener('wg-motion', onScroll);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('wg-motion',onScroll);
+      motion.removeEventListener('change', onScroll);
+      window.removeEventListener('wg-motion', onScroll);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);
@@ -169,14 +178,6 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
   useEffect(() => {
     const nodes = document.querySelectorAll<HTMLElement>('.lp-reveal');
     if (nodes.length === 0) return;
-    const revealAllAbove = () => {
-      const vh = window.innerHeight || 900;
-      nodes.forEach((n) => {
-        if (n.classList.contains('is-visible')) return;
-        const rect = n.getBoundingClientRect();
-        if (rect.top < vh * 1.04) n.classList.add('is-visible');
-      });
-    };
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -186,15 +187,10 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
           }
         });
       },
-      { threshold: 0.08, rootMargin: '0px 0px -3% 0px' },
+      { rootMargin: '0px 0px 5% 0px' },
     );
     nodes.forEach((n) => io.observe(n));
-    window.addEventListener('scroll', revealAllAbove, { passive: true });
-    revealAllAbove();
-    return () => {
-      io.disconnect();
-      window.removeEventListener('scroll', revealAllAbove);
-    };
+    return () => io.disconnect();
   }, []);
 
   const handlePoke = () => {
@@ -214,11 +210,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
           <span className="lp-hud__dot" />
           <span>VESPER · OBS-01</span>
         </div>
-        {utcClock && (
-          <div className="lp-hud lp-hud--tr" aria-hidden="true">
-            {utcClock}
-          </div>
-        )}
+        <UtcClock />
         <div className={`lp-hud lp-hud--br${hideCue ? ' lp-hud--hidden' : ''}`} aria-hidden="true">
           DRAG MOON &middot; SCROLL &darr;
         </div>
