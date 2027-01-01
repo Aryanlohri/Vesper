@@ -137,6 +137,20 @@ try {
   assert.equal(await page.locator('.lp-enter--3').evaluate((el) => getComputedStyle(el).opacity), '1');
   await page.evaluate(() => localStorage.removeItem('wg:motion'));
 
+  // Both actions must remain tappable above the fixed navigation on a short phone.
+  const phone = await browser.newPage({
+    baseURL,
+    viewport: { width: 375, height: 667 },
+    reducedMotion: 'reduce',
+  });
+  await phone.goto('/');
+  await phone.locator('.wg-intro').waitFor({ state: 'detached' });
+  await phone.evaluate(() => document.fonts.ready);
+  const dock = await phone.locator('.wg-mobile-dock').boundingBox();
+  const actions = await phone.locator('.lp-hero-ctas').boundingBox();
+  assert.ok(actions.y + actions.height < dock.y, 'The dock must clear both hero links');
+  await phone.close();
+
   // A stalled font server must never trap someone on the loading screen.
   const stalled = await browser.newPage({ baseURL });
   await stalled.route(italicFont, () => {});
@@ -159,7 +173,7 @@ try {
   await offline.close();
   assert.deepEqual(errors, []);
   console.log(
-    'Intro, font preload, timeout, skip, repeat visit, reduced motion and preview transitions passed',
+    'Intro, font preload, timeout, skip, repeat visit, drag, reduced motion, short phone and previews passed',
   );
 } finally {
   await browser.close();

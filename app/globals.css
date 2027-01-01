@@ -2090,6 +2090,41 @@ body {
 html[data-intro="play"] .wg-intro--loading + .wl-hero--landing .wl-moon--masked::before {
   opacity: 0;
 }
+@media (max-width: 640px) {
+  .wl-hero--landing {
+    padding-bottom: 88px;
+  }
+  /* Fit the horizon above the stacked actions without pushing them behind the mobile dock. */
+  .wl-hero--landing .wl-moon-halo {
+    width: min(205vw, 820px, max(420px, 150svh - 440px));
+    top: clamp(0px, 40svh - 267px, 64px);
+  }
+  .wl-hero--landing .wl-moon--masked .wl-moon__canvas {
+    mask-image: radial-gradient(ellipse 41% 21% at 50% 64%, transparent 89%, #000 111%);
+  }
+}
+
+@media (max-width: 640px) and (max-height: 795px) {
+  .wl-hero--landing { min-height: max(518px, 100svh - 76px); }
+  .wl-hero--landing .wl-hero__copy { gap: 6px; }
+  .wl-hero--landing .wl-hero__title { font-size: clamp(2.25rem, 6svh, 2.9rem); }
+  .wl-hero--landing .wl-hero__desc { font-size: 0.88rem; line-height: 1.4; }
+  .wl-hero--landing .lp-hero-ctas { margin-top: 4px; gap: 8px; }
+}
+@media (max-width: 640px) and (max-height: 710px) {
+  .wl-hero--landing :is(.lp-hud--tl, .lp-astro-reticle) { display: none; }
+}
+@media (max-width: 640px) and (max-height: 630px) {
+  .wl-hero--landing .lp-hero-btn {
+    font-size: clamp(.75rem, 3.6vw, .86rem);
+    padding-inline: 6px;
+  }
+  .wl-hero--landing .lp-hero-btn svg { display: none; }
+  .wl-hero--landing .wl-moon--masked .wl-moon__canvas {
+    mask-image: radial-gradient(ellipse 48% 30% at 50% 60%, transparent 83%, #000 112%);
+  }
+  .wl-hero--landing .lp-quick-trigger { font-size: .65rem; padding-inline: 0; }
+}
 
 .wg-nav--scrolled {
   background: var(--nav-scrolled-bg);
