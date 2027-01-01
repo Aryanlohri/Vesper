@@ -1,5 +1,6 @@
 import {validOwner,validRepo} from './validation';
 import {suspended,audit} from './policy';
+import { OBSERVATORY } from './observatory.ts';
 
 const pending=new Map<string,Promise<unknown>>();
 let failures=0, nextAttempt=0;
@@ -62,7 +63,7 @@ async function load<T>(path: string): Promise<T> {
 
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'Vesper-Observatory',
+    'User-Agent': OBSERVATORY.userAgent,
     'X-GitHub-Api-Version': '2022-11-28',
   };
   if (process.env.GITHUB_TOKEN) {
@@ -113,7 +114,7 @@ export async function ghFetchText(path: string, accept: string): Promise<string>
   }
   const headers: Record<string, string> = {
     Accept: accept,
-    'User-Agent': 'Vesper-Observatory',
+    'User-Agent': OBSERVATORY.userAgent,
     'X-GitHub-Api-Version': '2022-11-28',
   };
   if (process.env.GITHUB_TOKEN) {

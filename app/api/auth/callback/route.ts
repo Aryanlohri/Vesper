@@ -3,6 +3,7 @@ import { get } from '@/lib/store';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { configured, createSession, SESSION_COOKIE, STATE_COOKIE } from '@/lib/sessions';
+import { OBSERVATORY } from '@/lib/observatory';
 
 export const maxDuration = 15;
 
@@ -57,7 +58,7 @@ export async function GET(req: Request) {
       headers: {
         Authorization: `Bearer ${tokenJson.access_token}`,
         Accept: 'application/vnd.github+json',
-        'User-Agent': 'Vesper-Observatory',
+        'User-Agent': OBSERVATORY.userAgent,
       },
     });
     if (!userRes.ok) {
