@@ -7,6 +7,7 @@ import {notify,copy} from '@/lib/feedback';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { githubProfileUrl } from '@/lib/validation';
 import type { NightWatchReport } from '@/lib/github';
 import { downloadSvgCard } from '@/lib/cardExport';
 import { recordHistory } from '@/lib/history';
@@ -158,7 +159,7 @@ export function NightWatchView({
                   Tone: {tone === 'executive' ? 'Executive' : 'Dry Wit'}
                 </button>
                 <a
-                  href={`https://github.com/${data.user.login}`}
+                  href={githubProfileUrl(data.user.login)}
                   target="_blank"
                   rel="noreferrer"
                   className="wg-btn wg-btn--sm wg-btn--ghost"

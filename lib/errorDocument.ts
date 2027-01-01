@@ -1,11 +1,10 @@
 import { errorStyles } from '../components/errorStyles.ts';
 import { errorContent, icons } from './errorContent.ts';
+import { escapeMarkup as escapeText } from './validation.ts';
 
 // The proxy can reject a document before Next renders the app. No scripts, remote
 // assets, reflected request data or React renderer are needed on this path.
 const documents = new Map<string, string>();
-const escapeText = (text: string) =>
-  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 export function errorDocument(code: 400 | 403 | 429 | 503, challenge: boolean) {
   const key = code + (challenge ? '-verify' : '');

@@ -7,6 +7,7 @@ import {notify,copy} from '@/lib/feedback';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { githubBlobUrl, githubProfileUrl, safeGitHubRepoUrl } from '@/lib/validation';
 import type { RepoForensicsReport } from '@/lib/github';
 import { downloadSvgCard } from '@/lib/cardExport';
 import { recordHistory } from '@/lib/history';
@@ -274,7 +275,7 @@ export function RepoForensicsView({
                 <span className="wg-grade-giant">{data.readiness.grade}</span>
                 <div>
                   <h1 className="wg-page__title" style={{ margin: 0 }}>
-                    <a href={data.repo.html_url} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+                    <a href={safeGitHubRepoUrl(data.repo.html_url)} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
                       {data.repo.full_name} <span style={{ fontSize: '0.5em', color: 'var(--text-muted)' }}>↗</span>
                     </a>
                   </h1>
@@ -416,7 +417,7 @@ export function RepoForensicsView({
                 {data.hygiene.advisories.map((adv) => (
                   <a
                     key={`${adv.pkg}-${adv.id}`}
-                    href={`https://osv.dev/vulnerability/${adv.id}`}
+                    href={`https://osv.dev/vulnerability/${encodeURIComponent(adv.id)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="wg-evidence-row wg-evidence-row--high"
@@ -463,7 +464,7 @@ export function RepoForensicsView({
                     data.blastRadius.hotFiles.map((f) => (
                       <a
                         key={f.path}
-                        href={`${data.repo.html_url}/blob/${data.repo.default_branch}/${f.path}`}
+                        href={githubBlobUrl(data.repo.html_url, data.repo.default_branch, f.path)}
                         target="_blank"
                         rel="noreferrer"
                         className="wg-row"
@@ -531,7 +532,7 @@ export function RepoForensicsView({
                 <div className="wg-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
                   <span className="wg-stat__label">
                     Latest Commit (
-                    <a href={`https://github.com/${data.graveyard.lastAuthor}`} target="_blank" rel="noreferrer">
+                    <a href={githubProfileUrl(data.graveyard.lastAuthor)} target="_blank" rel="noreferrer">
                       @{data.graveyard.lastAuthor} ↗
                     </a>
                     )
@@ -561,7 +562,7 @@ export function RepoForensicsView({
                 {data.busFactor.contributors.map((c) => (
                   <a
                     key={c.login}
-                    href={`https://github.com/${c.login}`}
+                    href={githubProfileUrl(c.login)}
                     target="_blank"
                     rel="noreferrer"
                     style={{ display: 'flex', flexDirection: 'column', gap: 6 }}

@@ -4,6 +4,7 @@ import { download } from '@/lib/download';
 import {csvRow} from '@/lib/exports';
 import {notify,copy} from '@/lib/feedback';
 
+import { repoHref } from '@/lib/validation';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -143,7 +144,7 @@ export function OrgMatrixView({
 
             <div className="dash-ledger">
               {sorted.map((r) => (
-                <Link prefetch={false} key={r.full_name} href={`/repo/${r.full_name}`} className="dash-ledger__row" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) 110px 90px 80px 90px 84px' }}>
+                <Link prefetch={false} key={r.full_name} href={repoHref(r.full_name)} className="dash-ledger__row" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) 110px 90px 80px 90px 84px' }}>
                   <div style={{ minWidth: 0 }}>
                     <strong style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: '1.08rem', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {r.name}

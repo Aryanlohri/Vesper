@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { detectIntent, MODULES } from '@/lib/router';
-import { validPair } from '@/lib/validation';
+import { repoHref, validPair } from '@/lib/validation';
 import { readHistory } from '@/lib/history';
 import { useTone } from './ToneContext';
 import { Glyph, Modal } from './Instruments';
@@ -42,7 +42,7 @@ function Picker({ close }: { close: () => void }) {
         ...pins
           .filter(validPair)
           .slice(0, 8)
-          .map((name) => ({ name, href: '/repo/' + name, info: 'Pinned repository' })),
+          .map((name) => ({ name, href: repoHref(name), info: 'Pinned repository' })),
       );
     } catch {}
     return rows;

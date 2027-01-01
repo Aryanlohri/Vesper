@@ -1,15 +1,7 @@
 import { getRepoForensics } from '@/lib/github';
+import { escapeMarkup as esc } from '@/lib/validation';
 
 export const maxDuration = 15;
-
-function esc(s: string) {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 export async function GET(req: Request, context: { params: Promise<{ owner: string; repo: string }> }) {
   const { owner, repo } = await context.params;

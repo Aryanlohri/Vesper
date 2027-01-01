@@ -24,3 +24,37 @@ export function safeHistoryUrl(raw: string) {
   } catch {}
   return '';
 }
+export function repoHref(fullName: string) {
+  if (!validPair(fullName)) return '/dashboard';
+  const [owner, repo] = fullName.split('/');
+  return `/repo/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+}
+export function safeGitHubRepoUrl(raw: string) {
+  try {
+    const u = new URL(raw);
+    if (u.protocol === 'https:' && (u.hostname === 'github.com' || u.hostname === 'www.github.com')) {
+      return u.origin + u.pathname.replace(/\/+$/, '');
+    }
+  } catch {}
+  return 'https://github.com';
+}
+export function githubBlobUrl(repoHtmlUrl: string, branch: string, filePath: string) {
+  const base = safeGitHubRepoUrl(repoHtmlUrl);
+  const safePath = filePath.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  return `${base}/blob/${encodeURIComponent(branch)}/${safePath}`;
+}
+export function githubProfileUrl(login: string) {
+  return `https://github.com/${encodeURIComponent(login.replace(/^@/, ''))}`;
+}
+export function escapeMarkup(s: string) {
+  return s
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+export function safeHexColor(color: string, fallback = '#ece8e1') {
+  return /^#[0-9a-f]{3,8}$/i.test(color) ? color : fallback;
+}

@@ -1,8 +1,5 @@
 import { OBSERVATORY } from '@/lib/observatory';
-
-function esc(s: string) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
+import { escapeMarkup as esc } from '@/lib/validation';
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);

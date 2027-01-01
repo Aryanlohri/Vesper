@@ -1,7 +1,7 @@
 'use client';
 import {PrivacyCenter,Notebook,Briefing} from './Notebook';
 import {Glyph,MapButton} from './Instruments';
-import {validPair} from '@/lib/validation';
+import { repoHref, validPair } from '@/lib/validation';
 import {notify,copy} from '@/lib/feedback';
 
 import Link from 'next/link';
@@ -48,7 +48,7 @@ export function DashboardView({
     const items = history.length > 0 ? history.slice(0, 6) : repos.slice(0, 6).map((r) => ({
       label: r.full_name,
       metric: `★ ${r.stargazers_count.toLocaleString('en-US')}`,
-      href: `/repo/${r.full_name}`,
+      href: repoHref(r.full_name),
     }));
     const lines = [
       `*Vesper — Weekly Repo Pulse Digest*`,
@@ -123,7 +123,7 @@ export function DashboardView({
       {/* Workspace Header */}
       <header className="dash-header">
         <div className="dash-user">
-          {user ? (
+          {user?.avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={user.avatar_url} alt={user.login} className="dash-avatar" />
           ) : (
@@ -271,11 +271,9 @@ export function DashboardView({
         <Briefing pins={watchlist}/>
         {watchlist.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {watchlist.map((w) => {
-              const [owner, repo] = w.split('/');
-              return (
+            {watchlist.map((w) => (
               <span key={w} className="wg-chip">
-                <Link prefetch={false} href={`/repo/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`}>{w}</Link>
+                <Link prefetch={false} href={repoHref(w)}>{w}</Link>
                 <button
                   type="button"
                   onClick={() => removeWatch(w)}
@@ -285,14 +283,13 @@ export function DashboardView({
                   ×
                 </button>
               </span>
-              );
-            })}
+            ))}
           </div>
         )}
 
         <div className="dash-repo-grid">
           {repos.map((r) => (
-            <Link prefetch={false} key={r.full_name} href={`/repo/${r.full_name}`} className="dash-repo-open">
+            <Link prefetch={false} key={r.full_name} href={repoHref(r.full_name)} className="dash-repo-open">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
                   <strong style={{ fontSize: '1.05rem', color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
