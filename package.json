@@ -1,6 +1,14 @@
 {
   "name": "vesper",
   "private": true,
+  "author": {
+    "name": "Aryan Lohri",
+    "url": "https://github.com/Aryanlohri"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aryanlohri/Vesper.git"
+  },
   "engines": {
     "node": "24.x"
   },

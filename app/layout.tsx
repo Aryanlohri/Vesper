@@ -17,6 +17,7 @@ import '@fontsource/ibm-plex-mono/latin-500.css';
 import '@fontsource/ibm-plex-mono/latin-600.css';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ToneProvider } from '@/components/ToneContext';
+import { OBSERVATORY } from '@/lib/observatory';
 
 const display = localFont({
   src: [
@@ -37,14 +38,18 @@ const display = localFont({
   adjustFontFallback: 'Times New Roman',
 });
 
-const TITLE = 'Vesper — Orbital Engineering Intelligence';
+const TITLE = `${OBSERVATORY.name} — ${OBSERVATORY.tagline}`;
 const DESCRIPTION =
   'One moon. Eleven precision lenses for code forensics, repository risk, latency probes, diff audits, and incident postmortems.';
 
 export const metadata: Metadata = {
   metadataBase: getMetadataBase(),
+  applicationName: OBSERVATORY.name,
   title: TITLE,
   description: DESCRIPTION,
+  authors: [{ name: OBSERVATORY.creator.name, url: OBSERVATORY.creator.url }],
+  creator: OBSERVATORY.creator.name,
+  publisher: OBSERVATORY.creator.name,
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
