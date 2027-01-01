@@ -24,7 +24,7 @@ export async function proxy(req: NextRequest) {
   const headers = new Headers(req.headers);
   headers.set('x-nonce', nonce);
   headers.set('Content-Security-Policy', csp);
-  function deny(code: number, challenge = false) {
+  async function deny(code: 400 | 403 | 429 | 503, challenge = false) {
     const error = messages[code][1];
     const opts = {
       status: code,
@@ -32,28 +32,15 @@ export async function proxy(req: NextRequest) {
     };
     if (api) return NextResponse.json({ error, challenge }, opts);
     // Keep the original HTTP status for document requests, including during outages.
-    const [heading, detail] = messages[code];
-    return new NextResponse(
-      '<!doctype html><meta name="viewport" content="width=device-width"><title>Vesper</title><style>body{background:#090807;color:#eee2ce;text-align:center;padding:14vh 6vw;font:18px Georgia}body:before{display:block;content:"";margin:0 auto 3rem;width:8rem;height:8rem;border-radius:100%;border:1px solid #b69c7b;box-shadow:inset 10px 4px 8px #c6a379,0 0 30px #efcd8a30}h1{font-size:clamp(36px,6vw,78px);font-weight:400;letter-spacing:-.04em}small{font:12px monospace;letter-spacing:.18em}a{display:inline-block;border:1px solid;padding:12px 20px;border-radius:30px;text-decoration:none;margin-top:16px}@media(prefers-color-scheme:light){body{background:#f5f3ee;color:#121417}}</style><body><small>VESPER · ' +
-        code +
-        '</small><h1>' +
-        heading +
-        '</h1><p>' +
-        detail +
-        '</p><a style="color:inherit" href="' +
-        (challenge ? '/verify' : '/') +
-        '">' +
-        (challenge ? 'Verify this browser' : 'Return to Vesper') +
-        '</a></body>',
-      {
-        ...opts,
-        headers: {
-          ...opts.headers,
-          'Content-Type': 'text/html; charset=utf-8',
-          'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
-        },
+    const { errorDocument } = await import('./lib/errorDocument');
+    return new NextResponse(errorDocument(code, challenge), {
+      ...opts,
+      headers: {
+        ...opts.headers,
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
       },
-    );
+    });
   }
   if (
     req.url.length > 4500 ||
