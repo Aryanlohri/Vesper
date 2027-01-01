@@ -260,9 +260,21 @@ function useMoonCalendar(home: boolean) {
       });
     }
     const load = () => void calc().catch(() => set(undefined));
-    load();
-    const timer = setInterval(load, 3600000);
-    return () => clearInterval(timer);
+    // Defer the ephemeris bundle until the footer is within a scroll of the viewport.
+    const footer = document.querySelector('.obs-foot');
+    if (!footer) return;
+    let timer: number | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      load();
+      timer = window.setInterval(load, 3600000);
+    }, { rootMargin: '800px 0px' });
+    observer.observe(footer);
+    return () => {
+      observer.disconnect();
+      clearInterval(timer);
+    };
   }, [home]);
   return lunar;
 }
