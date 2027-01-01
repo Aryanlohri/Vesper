@@ -321,14 +321,12 @@ body:has(dialog[open]) {
   margin-bottom: 18px;
 }
 .obs-sheet p,
-.atlas-time p,
-.obs-failure p {
+.atlas-time p {
   color: var(--text-muted);
   line-height: 1.55;
   margin: 12px 0 18px;
 }
-.obs-sheet h2,
-.obs-failure h1 {
+.obs-sheet h2 {
   font: 400 clamp(2.15rem, 4vw, 3.8rem)/1 var(--font-heading);
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
@@ -695,54 +693,6 @@ body:has(dialog[open]) {
     background-position: -180% 0;
   }
 }
-.obs-failure {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  padding: 8vh 18px;
-  min-height: 70vh;
-  align-content: center;
-}
-.obs-failure p {
-  max-width: 48ch;
-}
-.obs-code,
-.obs-recover {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.obs-code {
-  font: 400 min(22vw, 220px)/1 var(--font-heading);
-  color: var(--phosphor);
-  margin-bottom: 34px;
-}
-.obs-code > div {
-  width: min(36vw, 360px);
-  aspect-ratio: 1;
-  position: relative;
-}
-.obs-code i {
-  position: absolute;
-  inset: 3%;
-  border: 1px dashed var(--border-strong);
-  border-radius: 50%;
-  animation: atlas-rotate 36s linear infinite;
-  pointer-events: none;
-}
-.obs-code i:before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: -3px;
-  width: 6px;
-  height: 6px;
-  border-radius: 100%;
-  background: var(--phosphor);
-  box-shadow: 0 0 12px var(--phosphor);
-}
 @media (max-width: 960px) {
   .obs-focus-btn {
     position: static;
@@ -861,34 +811,6 @@ html[data-motion='reduce'] :is(.lp-reveal, .lp-enter, .lp-flow--open .lp-step--o
 .mini-foot {
   font-variant-numeric: tabular-nums;
 }
-.obs-code {
-  pointer-events: auto;
-}
-.obs-code .wl-moon__grab {
-  pointer-events: auto;
-}
-.obs-failure.error-503 .wl-moon {
-  filter: brightness(0.2);
-}
-.obs-failure.error-429 .obs-code i {
-  animation-duration: 6s;
-}
-.obs-failure.error-500 .obs-code i {
-  border-style: dotted;
-}
-.obs-failure.error-403 .obs-code i {
-  border-style: double;
-}
-.obs-failure.error-400 .obs-code i {
-  transform: scaleX(0.77);
-}
-.obs-failure.error-502 .obs-code i {
-  border-left-color: transparent;
-}
-.obs-failure.error-504 .obs-code i {
-  animation: drift 4s infinite alternate;
-}
-
 .atlas-key {
   display: flex;
   gap: 8px 20px;
@@ -897,9 +819,6 @@ html[data-motion='reduce'] :is(.lp-reveal, .lp-enter, .lp-flow--open .lp-step--o
   flex-wrap: wrap;
   padding: 0;
   margin: 16px 0;
-}
-.obs-failure.error-429 .obs-code > div {
-  width: min(28vw, 250px);
 }
 @media (max-width: 680px) {
   .lp-pillar__stage > div:first-child {
