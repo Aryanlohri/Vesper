@@ -1,6 +1,8 @@
 import { parsePR } from '@/lib/validation';
 import { publicRepo, ghFetchText, GitHubError } from '@/lib/github';
 
+export const maxDuration = 15;
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const raw = searchParams.get('pr') ?? '';

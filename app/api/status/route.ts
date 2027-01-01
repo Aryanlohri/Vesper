@@ -2,6 +2,10 @@ import { probeConfig } from '@/lib/probeConfig';
 import { suspended } from '@/lib/policy';
 import { configured } from '@/lib/sessions';
 import { get } from '@/lib/store';
+
+export const dynamic = 'force-dynamic';
+export const maxDuration = 10;
+
 export async function GET() {
   const store = await get('check').then(
     () => true,

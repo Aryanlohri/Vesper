@@ -1,5 +1,7 @@
 import { getRepoForensics, GitHubError } from '@/lib/github';
 
+export const maxDuration = 15;
+
 export async function GET(req: Request, context: { params: Promise<{ owner: string; repo: string }> }) {
   const { owner, repo } = await context.params;
   try {

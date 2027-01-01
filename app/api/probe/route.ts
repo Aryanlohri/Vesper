@@ -2,6 +2,9 @@ import { probeConfig } from '@/lib/probeConfig';
 import { measure } from '@/lib/probeClient';
 import { DestinationError } from '@/lib/publicUrl';
 import { audit, suspended } from '@/lib/policy';
+
+export const maxDuration = 15;
+
 export type ProbeResult = {
   url: string;
   finalUrl: string;

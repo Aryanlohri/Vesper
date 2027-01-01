@@ -1,5 +1,7 @@
 import { getRepoForensics } from '@/lib/github';
 
+export const maxDuration = 15;
+
 function esc(s: string) {
   return s
     .replace(/&/g, '&amp;')

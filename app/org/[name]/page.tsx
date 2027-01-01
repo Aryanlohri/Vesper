@@ -5,6 +5,7 @@ import { ghFetch, GitHubError } from '@/lib/github';
 import { OrgMatrixView, type OrgRepoRow } from '@/components/OrgMatrixView';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 15;
 
 export default async function OrgPage({
   params,

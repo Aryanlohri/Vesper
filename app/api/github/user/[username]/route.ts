@@ -1,5 +1,7 @@
 import { getNightWatch, GitHubError } from '@/lib/github';
 
+export const maxDuration = 15;
+
 export async function GET(req: Request, context: { params: Promise<{ username: string }> }) {
   const { username } = await context.params;
   try {

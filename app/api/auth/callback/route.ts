@@ -4,6 +4,8 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { configured, createSession, SESSION_COOKIE, STATE_COOKIE } from '@/lib/sessions';
 
+export const maxDuration = 15;
+
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const origin = siteOrigin(req);

@@ -5,6 +5,7 @@ import { getRepoForensics, GitHubError } from '@/lib/github';
 import { RepoForensicsView } from '@/components/RepoForensicsView';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 15;
 
 type Tab = 'blast' | 'graveyard' | 'bus' | 'tarot';
 

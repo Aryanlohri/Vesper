@@ -2,6 +2,7 @@ import { getNightWatch, getRepoForensics, GitHubError } from '@/lib/github';
 import { OrbitWarView, type WarSide } from '@/components/OrbitWarView';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 15;
 
 async function loadSide(raw: string): Promise<WarSide> {
   const clean = raw.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^@/, '');

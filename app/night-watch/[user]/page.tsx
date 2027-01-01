@@ -5,6 +5,7 @@ import { getNightWatch, GitHubError } from '@/lib/github';
 import { NightWatchView } from '@/components/NightWatchView';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 15;
 
 export async function generateMetadata({
   params,
