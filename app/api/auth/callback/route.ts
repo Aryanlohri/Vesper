@@ -2,7 +2,15 @@ import { siteOrigin, audit } from '@/lib/policy';
 import { get } from '@/lib/store';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { configured, createSession, SESSION_COOKIE, STATE_COOKIE } from '@/lib/sessions';
+import {
+  configured,
+  createSession,
+  isOAuthState,
+  lifetime,
+  options as cookieOptions,
+  SESSION_COOKIE,
+  STATE_COOKIE,
+} from '@/lib/sessions';
 import { OBSERVATORY } from '@/lib/observatory';
 
 export const maxDuration = 15;
@@ -14,7 +22,7 @@ export async function GET(req: Request) {
   function fail(error: string) {
     audit('login-failed');
     const r = NextResponse.redirect(origin + '/login?error=' + error);
-    r.cookies.delete(STATE_COOKIE);
+    r.cookies.set(STATE_COOKIE, '', { ...cookieOptions, maxAge: 0 });
     return r;
   }
   try {
@@ -23,7 +31,7 @@ export async function GET(req: Request) {
     const jar = await cookies();
     const expectedState = jar.get(STATE_COOKIE)?.value;
 
-    if (!code || !state || !expectedState || state !== expectedState) {
+    if (!code || !isOAuthState(state) || !isOAuthState(expectedState) || state !== expectedState) {
       return fail('state');
     }
 
@@ -71,12 +79,20 @@ export async function GET(req: Request) {
       avatar_url: string;
     };
 
+    let safeAvatar = '';
+    try {
+      const parsedAvatar = new URL(String(user.avatar_url || ''));
+      if (parsedAvatar.protocol === 'https:') safeAvatar = parsedAvatar.href;
+    } catch {
+      safeAvatar = '';
+    }
+
     const sessionToken = await createSession(
       {
         githubId: user.id,
         login: user.login,
         name: user.name ?? null,
-        avatar_url: user.avatar_url,
+        avatar_url: safeAvatar,
         accessToken: tokenJson.access_token,
       },
       req.headers.get('user-agent') || '',
@@ -84,13 +100,10 @@ export async function GET(req: Request) {
     await audit('login');
 
     const res = NextResponse.redirect(`${origin}/dashboard`);
-    res.cookies.delete(STATE_COOKIE);
+    res.cookies.set(STATE_COOKIE, '', { ...cookieOptions, maxAge: 0 });
     res.cookies.set(SESSION_COOKIE, sessionToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60,
+      ...cookieOptions,
+      maxAge: lifetime,
     });
     return res;
   } catch {

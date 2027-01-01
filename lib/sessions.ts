@@ -4,12 +4,16 @@ import { suspended } from './policy.ts';
 export const SESSION_COOKIE = process.env.NODE_ENV === 'production' ? '__Host-wg_session' : 'wg_session';
 export const STATE_COOKIE =
   process.env.NODE_ENV === 'production' ? '__Host-wg_oauth_state' : 'wg_oauth_state';
+export const VERIFIED_COOKIE =
+  process.env.NODE_ENV === 'production' ? '__Host-wg_verified' : 'wg_verified';
 export const options = {
   secure: process.env.NODE_ENV === 'production',
   httpOnly: true,
   path: '/',
   sameSite: 'lax' as const,
 };
+export const isTokenId = (raw?: string | null): raw is string => !!raw && /^[\w-]{43}$/.test(raw);
+export const isOAuthState = (raw?: string | null): raw is string => !!raw && /^[a-f0-9]{32}$/.test(raw);
 export const lifetime = 7 * 86400;
 type Identity = {
   githubId: number;
@@ -70,7 +74,7 @@ export async function createSession(data: Identity, ua: string) {
   return raw;
 }
 export async function lookup(raw?: string) {
-  if (!configured() || !raw || !/^[\w-]{43}$/.test(raw)) return null;
+  if (!configured() || !isTokenId(raw)) return null;
   const id = digest(raw);
   const row = await get<Session>('session:' + id);
   if (!row) return null;

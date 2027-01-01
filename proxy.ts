@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { audit, clientId, limits, suspended } from './lib/policy';
+import { isTokenId, VERIFIED_COOKIE } from './lib/sessions';
 import { allowed, get } from './lib/store';
 import { messages } from './lib/errors';
 
@@ -65,8 +66,8 @@ export async function proxy(req: NextRequest) {
         ['probe', 'repo', 'pr', '/api/auth/github'].includes(group) &&
         !(await allowed('soft:' + group + ':' + id, Math.ceil(max * 0.7)))
       ) {
-        const ticket = req.cookies.get('wg_verified')?.value;
-        if (!ticket || (await get('verified:' + ticket)) !== id) {
+        const ticket = req.cookies.get(VERIFIED_COOKIE)?.value;
+        if (!isTokenId(ticket) || (await get('verified:' + ticket)) !== id) {
           audit('challenge');
           if (!api || path === '/api/auth/github') return NextResponse.redirect(new URL('/verify', req.url));
           return deny(403, true);
