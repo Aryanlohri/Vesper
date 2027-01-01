@@ -9,7 +9,7 @@
   --vs-tab: 280ms;
   --vs-sheet: 340ms;
   --vs-route: 400ms;
-  --vs-reveal: 940ms;
+  --vs-reveal: 660ms;
   --vs-display: clamp(2.1rem, 3vw + 0.85rem, 4.25rem);
   --vs-metric: clamp(1.35rem, 1.3vw + 0.85rem, 2.35rem);
 }

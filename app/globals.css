@@ -1693,18 +1693,17 @@ select {
 
 /* Staggered cinematic hero entrance */
 .lp-enter {
-  animation: lp-enter-in 560ms var(--settle) backwards;
+  animation: lp-enter-in 480ms var(--settle) backwards;
 }
 
-.lp-enter--2 { animation-delay: 250ms; }
-.lp-enter--3 { animation-delay: 360ms; }
-.lp-enter--4 { animation-delay: 460ms; }
+.lp-enter--2 { animation-delay: 190ms; }
+.lp-enter--3 { animation-delay: 260ms; }
+.lp-enter--4 { animation-delay: 320ms; }
 
 @keyframes lp-enter-in {
   from {
     opacity: 0;
-    filter: blur(4px);
-    transform: translateY(10px);
+    transform: translateY(9px);
   }
   to {
     opacity: 1;
@@ -2091,6 +2090,7 @@ body {
 html[data-intro="play"] .wg-intro--loading + .wl-hero--landing .wl-moon--masked::before {
   opacity: 0;
 }
+
 .wg-nav--scrolled {
   background: var(--nav-scrolled-bg);
   border-bottom-color: var(--border);
@@ -3464,7 +3464,7 @@ html:active-view-transition body {
   justify-content: center;
   cursor: pointer;
   opacity: 1;
-  transition: opacity 640ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 490ms cubic-bezier(.42,0,.28,1);
   overflow: hidden;
 }
 
@@ -3485,7 +3485,8 @@ html:active-view-transition body {
 }
 
 .wg-intro--opening .wg-intro__ambient {
-  transform: scale(1.75);
+  animation: none;
+  transform: scale(1.45);
   opacity: 0;
 }
 
@@ -3510,7 +3511,7 @@ html:active-view-transition body {
 .wg-intro--opening .wg-intro__hint {
   transform: translateY(8px);
   opacity: 0;
-  transition: transform 340ms var(--settle), opacity 280ms ease;
+  transition: transform 240ms var(--settle), opacity 150ms ease;
 }
 
 .wg-intro__orbit {
@@ -3530,7 +3531,7 @@ html:active-view-transition body {
 }
 
 .wg-intro__svg.is-ready {
-  --sweep-time: 320ms;
+  --sweep-time: 190ms;
 }
 
 .wg-intro__meridian {
@@ -3600,22 +3601,20 @@ html:active-view-transition body {
   letter-spacing: -0.02em;
   color: var(--text);
   line-height: 1;
-  animation: intro-title-in 960ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: intro-title-in 520ms var(--settle);
 }
 
 @keyframes intro-title-in {
   from {
-    opacity: 0;
-    letter-spacing: 0.08em;
-    filter: blur(5px);
-    transform: translateY(8px);
+    opacity: .25;
+    transform: translateY(6px) scale(.96);
   }
-  to {
-    opacity: 1;
-    letter-spacing: -0.02em;
-    filter: blur(0);
-    transform: none;
-  }
+}
+@media (max-height: 510px) {
+  .wg-intro__core { gap: 8px; }
+  .wg-intro .wg-intro__orbit { width: 36svh; height: 36svh; }
+  .wg-intro__wordmark { font-size: 2rem; }
+  .wg-intro__hint { margin: 0; }
 }
 
 .wg-intro__status {
@@ -3624,7 +3623,9 @@ html:active-view-transition body {
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--text-secondary);
-  min-height: 16px;
+  line-height: 16px;
+  width: min(280px, 96vw);
+  text-align: center;
 }
 
 .wg-intro__meta {
@@ -3636,6 +3637,7 @@ html:active-view-transition body {
   letter-spacing: 0.18em;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+  line-height: 16px;
 }
 
 .wg-intro__meta span:last-child {
@@ -3656,6 +3658,7 @@ html:active-view-transition body {
   padding: 10px;
   margin-top: 8px;
   font-family: var(--mono);
+  line-height: 14px;
   font-size: 0.6rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;

@@ -71,14 +71,38 @@ html[data-intro='play'] .wg-intro--loading + .wl-hero--landing :is(.obs-line, .l
 .wg-intro__hint:hover {
   color: var(--text);
 }
-.wg-intro--opening .wg-intro__orbit {
-  animation: orbit-release 640ms var(--settle) forwards;
+.wg-intro__scale {
+  fill: none;
+  stroke: var(--phosphor);
+  stroke-width: 2.4;
+  stroke-dasharray: .1 .9;
+  opacity: .42;
 }
-@keyframes orbit-release {
-  to {
-    transform: translateY(-20px) scale(1.36);
-    filter: blur(1px);
-  }
+.wg-intro__orbit::before,
+.wg-intro__orbit::after {
+  content: '';
+  position: absolute;
+  width: min(18vw, 176px);
+  height: 1px;
+  right: calc(100% + 10px);
+  background: linear-gradient(90deg, transparent, var(--border-strong));
+}
+.wg-intro__orbit::after {
+  left: calc(100% + 10px);
+  transform: scaleX(-1);
+}
+.wg-intro--opening .wg-intro__svg,
+.wg-intro--opening .wg-intro__orbit::before,
+.wg-intro--opening .wg-intro__orbit::after {
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+.wg-intro__status span {
+  display: block;
+  animation: status-arrive 220ms var(--settle);
+}
+@keyframes status-arrive {
+  from { opacity: .45; transform: translateY(3px); }
 }
 .lp-quick-form {
   animation: inspect-open 340ms var(--settle);
@@ -121,7 +145,7 @@ html[data-intro='play'] .wg-intro--loading + .wl-hero--landing :is(.obs-line, .l
   inset: 14%;
   border-radius: 50%;
   background: radial-gradient(circle at 38% 36%, rgba(var(--glow-rgb), 0.1), rgba(var(--glow-rgb), 0.015) 58%, transparent 74%);
-  animation: seed-in 1.25s var(--settle) both;
+  animation: seed-in 540ms var(--settle);
 }
 [data-theme='paper'] .obs-seed {
   background: radial-gradient(circle at 38% 36%, rgba(var(--glow-rgb), 0.035), transparent 64%);
@@ -141,12 +165,12 @@ html[data-intro='play'] .wg-intro--loading + .wl-hero--landing :is(.obs-line, .l
 }
 .obs-line {
   display: inline-block;
-  animation: rise-in 0.7s var(--settle) both;
+  animation: rise-in 580ms var(--settle) backwards;
   padding: 0 0.07em 0.1em;
   margin-bottom: -0.1em;
 }
 .obs-line.lp-gradient-word {
-  animation: script-in 740ms var(--settle) 150ms backwards;
+  animation: script-in 620ms var(--settle) 105ms backwards;
 }
 @keyframes script-in {
   from {
@@ -160,14 +184,8 @@ html[data-intro='play'] .wg-intro--loading + .wl-hero--landing :is(.obs-line, .l
 }
 @keyframes rise-in {
   from {
-    clip-path: inset(0 0 100%);
-    filter: blur(4px);
-    transform: translateY(12px);
-  }
-  to {
-    clip-path: inset(-10%);
-    filter: none;
-    transform: none;
+    opacity: 0;
+    transform: translateY(13px);
   }
 }
 .wg-btn,

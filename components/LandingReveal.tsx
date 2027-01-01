@@ -1,8 +1,7 @@
 'use client';
 
 import { Moon } from './Moon';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const SEEN_KEY = 'wg:intro-seen-v2';
 const MAX_WAIT = 3600;
@@ -12,14 +11,7 @@ const faces = [
   '400 1em "DM Sans"',
   '400 1em "IBM Plex Mono"',
 ];
-const secondaryFaces = [
-  '500 1em "DM Sans"',
-  '600 1em "DM Sans"',
-  '700 1em "DM Sans"',
-  '500 1em "IBM Plex Mono"',
-  '600 1em "IBM Plex Mono"',
-];
-const LOCAL_ROUTES = ['/blackbox', '/crime-scene', '/arena'] as const;
+const RELEASE_MS = 560;
 
 function finish() {
   document.documentElement.dataset.intro = 'seen';
@@ -31,7 +23,7 @@ function finish() {
 }
 
 export function LandingReveal({ heroReady }: { heroReady: boolean }) {
-  const router = useRouter();
+  const seed = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<'loading' | 'opening' | 'done'>('loading');
   const [fonts, setFonts] = useState(0);
   const [expired, setExpired] = useState(false);
@@ -54,12 +46,12 @@ export function LandingReveal({ heroReady }: { heroReady: boolean }) {
       root.dataset.motion === 'reduce' ||
       location.hash
     ) {
+      root.dataset.intro = 'seen';
       setPhase('done');
       return;
     }
 
     let active = true;
-    const deadline = window.setTimeout(() => setExpired(true), MAX_WAIT);
     const onKey = (e: KeyboardEvent) => {
       if (['Escape', 'Enter', 'Tab', ' '].includes(e.key)) skip();
     };
@@ -67,15 +59,13 @@ export function LandingReveal({ heroReady }: { heroReady: boolean }) {
     window.addEventListener('wheel', skip, { passive: true });
     window.addEventListener('touchmove', skip, { passive: true });
     motion.addEventListener('change', skip);
+    window.addEventListener('wg-motion', skip);
 
     // Load only the primary generated next/font family so a missing metric
     // fallback (for example local("Times New Roman") on Linux) cannot reject
     // the promise before the real webfont settles. A failed request still
     // settles its slot so the browser can continue with system fonts.
-    const serif = getComputedStyle(root)
-      .getPropertyValue('--font-display')
-      .split(',')[0]
-      .trim();
+    const serif = getComputedStyle(root).getPropertyValue('--font-display').split(',')[0].trim();
     for (const face of faces) {
       document.fonts
         .load(face.replace('var(--font-display)', serif))
@@ -85,43 +75,75 @@ export function LandingReveal({ heroReady }: { heroReady: boolean }) {
         });
     }
 
-    // Warm remaining UI font weights, runtime chunks, and local tools during the
-    // reveal window so opening the landing page and entering workspaces is seamless.
-    for (const face of secondaryFaces) {
-      document.fonts.load(face).catch(() => []);
-    }
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (!saveData) {
-      void import('lenis').catch(() => {});
-      void import('astronomy-engine').catch(() => {});
-      void import('./Dossier').catch(() => {});
-      for (const route of LOCAL_ROUTES) {
-        router.prefetch(route);
-      }
-    }
-
+    // Other weights load through CSS when used. Experience prefetches tools on intent.
     return () => {
       active = false;
-      window.clearTimeout(deadline);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('wheel', skip);
       window.removeEventListener('touchmove', skip);
       motion.removeEventListener('change', skip);
+      window.removeEventListener('wg-motion', skip);
     };
-  }, [done, router]);
+  }, [done]);
+
+  useEffect(() => {
+    if (phase !== 'loading') return;
+    const deadline = window.setTimeout(() => setExpired(true), MAX_WAIT);
+    return () => window.clearTimeout(deadline);
+  }, [phase]);
 
   useEffect(() => {
     if (phase !== 'loading' || (!ready && !expired)) return;
     // Let the eclipse ring join its satellite before the optical release.
-    const timer = window.setTimeout(() => setPhase('opening'), expired ? 0 : 240);
+    const timer = window.setTimeout(() => setPhase('opening'), expired ? 0 : 190);
     return () => window.clearTimeout(timer);
   }, [phase, ready, expired]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (phase !== 'opening') return;
-    const timer = window.setTimeout(skip, 640);
-    return () => window.clearTimeout(timer);
-  }, [phase]);
+    const timer = window.setTimeout(skip, RELEASE_MS);
+    const source = seed.current;
+    const target = document.querySelector<HTMLElement>('.wl-hero--landing .wl-moon__canvas');
+    const flight: Animation[] = [];
+    if (
+      source &&
+      target &&
+      typeof target.animate === 'function' &&
+      !expired &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      const a = source.getBoundingClientRect();
+      const b = target.getBoundingClientRect();
+      const dx = a.left + a.width / 2 - b.left - b.width / 2;
+      const dy = a.top + a.height / 2 - b.top - b.height / 2;
+      // Match the radii of the two projections. Both centers follow the same curve.
+      const scale = (Math.min(a.width, a.height) * 0.31) / Math.min(b.width * 0.242, b.height * 0.345);
+      if (scale > 0 && Number.isFinite(scale)) {
+        const timing = { duration: RELEASE_MS, easing: 'cubic-bezier(.32,.04,.16,1)' };
+        flight.push(
+          target.animate(
+            [
+              { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')' },
+              { transform: 'none' },
+            ],
+            timing,
+          ),
+          source.animate(
+            [
+              { transform: 'none', opacity: 1 },
+              { opacity: 0, offset: 0.48 },
+              { opacity: 0, transform: 'translate(' + -dx + 'px,' + -dy + 'px) scale(' + 1 / scale + ')' },
+            ],
+            timing,
+          ),
+        );
+      }
+    }
+    return () => {
+      clearTimeout(timer);
+      flight.forEach((animation) => animation.cancel());
+    };
+  }, [phase, expired]);
 
   if (done) return null;
 
@@ -135,11 +157,12 @@ export function LandingReveal({ heroReady }: { heroReady: boolean }) {
 
   return (
     <div className={`wg-intro wg-intro--${phase}`} onClick={skip}>
-      <div className="wg-intro__ambient" />
+      <div className="wg-intro__ambient" aria-hidden="true" />
 
       <div className="wg-intro__core">
         <div className="wg-intro__orbit" aria-hidden="true">
           <svg viewBox="0 0 160 160" className={ready ? 'wg-intro__svg is-ready' : 'wg-intro__svg'}>
+            <circle cx="80" cy="80" r="71.5" pathLength="120" className="wg-intro__scale" />
             {/* Outer delicate dashed meridian ring rotating glacially */}
             <circle cx="80" cy="80" r="75" className="wg-intro__meridian" />
             {/* Inner whisper calibration orbit */}
@@ -152,7 +175,13 @@ export function LandingReveal({ heroReady }: { heroReady: boolean }) {
             <line x1="23.4" y1="23.4" x2="27.2" y2="27.2" className="wg-intro__tick wg-intro__tick--sub" />
             <line x1="136.6" y1="23.4" x2="132.8" y2="27.2" className="wg-intro__tick wg-intro__tick--sub" />
             <line x1="23.4" y1="136.6" x2="27.2" y2="132.8" className="wg-intro__tick wg-intro__tick--sub" />
-            <line x1="136.6" y1="136.6" x2="132.8" y2="132.8" className="wg-intro__tick wg-intro__tick--sub" />
+            <line
+              x1="136.6"
+              y1="136.6"
+              x2="132.8"
+              y2="132.8"
+              className="wg-intro__tick wg-intro__tick--sub"
+            />
             {/* Main track + synchronized progress arc, soft halo & glowing bead via pathLength=100 */}
             <circle cx="80" cy="80" r={radius} className="wg-intro__track" />
             <circle
@@ -189,7 +218,7 @@ export function LandingReveal({ heroReady }: { heroReady: boolean }) {
               }}
             />
           </svg>
-          <div className="obs-seed">
+          <div className="obs-seed" ref={seed}>
             <Moon variant="full" interactive={false} introAssemble />
           </div>
         </div>
@@ -197,7 +226,7 @@ export function LandingReveal({ heroReady }: { heroReady: boolean }) {
         <div className="wg-intro__wordmark">Vesper</div>
 
         <div className="wg-intro__status" role="status">
-          {status}
+          <span key={status}>{status}</span>
         </div>
 
         <div className="wg-intro__meta">
