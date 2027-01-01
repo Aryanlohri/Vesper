@@ -75,9 +75,17 @@ export function SiteHeader() {
       pillEl.style.opacity = '0';
       return;
     }
-    pillEl.style.opacity = '1';
-    pillEl.style.width = `${active.offsetWidth}px`;
-    pillEl.style.transform = `translateX(${active.offsetLeft}px)`;
+    const align = () => {
+      const width = active.offsetWidth, left = active.offsetLeft;
+      pillEl.style.opacity = '1';
+      pillEl.style.width = width + 'px';
+      pillEl.style.transform = 'translateX(' + left + 'px)';
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(navEl);
+    observer.observe(active);
+    return () => observer.disconnect();
   }, [pathname]);
 
   const toggleSound = () => {

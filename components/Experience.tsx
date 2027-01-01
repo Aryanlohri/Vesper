@@ -51,8 +51,14 @@ function Notices() {
 // Capture the real canvas or title before navigation. Animate only after the destination exists.
 function transitions() {
   let pending: { node: HTMLElement; rect: DOMRect; selector: string; path: string } | undefined,
-    timeout = 0;
+    timeout = 0,
+    frame = 0;
+  let active: Animation | undefined;
   const cleanup = () => {
+    cancelAnimationFrame(frame);
+    active?.cancel();
+    active = undefined;
+    observe.disconnect();
     pending?.node.remove();
     pending = undefined;
     clearTimeout(timeout);
@@ -63,6 +69,9 @@ function transitions() {
       !link ||
       link.origin !== location.origin ||
       link.target ||
+      link.download ||
+      link.hasAttribute('download') ||
+      e.altKey ||
       e.ctrlKey ||
       e.metaKey ||
       e.shiftKey ||
@@ -72,9 +81,9 @@ function transitions() {
       return;
     cleanup();
     const isRepo = link.pathname.startsWith('/repo/') && link.matches('.dash-repo-open');
-    const returning = link.pathname === '/dashboard' || link.pathname === '/';
+    const returning = link.pathname === '/' || (link.pathname === '/dashboard' && location.pathname !== '/');
     document.documentElement.dataset.direction = returning ? 'back' : 'forward';
-    const source = isRepo
+    let source = isRepo
       ? link.querySelector<HTMLElement>('strong,h3')
       : (document.querySelector<HTMLCanvasElement>(
           '.wl-hero--landing canvas,.dash-hero-grid canvas,.wg-page__hero canvas,.obs-duel canvas',
@@ -82,12 +91,30 @@ function transitions() {
         link.querySelector<HTMLElement>('.lp-index__name,h3,strong') ??
         link);
     if (!source || source.closest('dialog') || link.pathname === location.pathname) return;
+    if (source instanceof HTMLCanvasElement && source.getBoundingClientRect().bottom < 0) {
+      source = link.querySelector<HTMLElement>('.lp-index__name,h3,strong') ?? link;
+    }
     const rect = source.getBoundingClientRect();
     if (rect.bottom < 0 || rect.top > innerHeight) return;
-    const node = source.cloneNode(true) as HTMLElement;
-    if (source instanceof HTMLCanvasElement)
-      (node as HTMLCanvasElement).getContext('2d')?.drawImage(source, 0, 0);
-    node.removeAttribute('class');
+    // A detached image or a plain span preserves the source without duplicating live links or IDs.
+    const node =
+      source instanceof HTMLCanvasElement ? document.createElement('canvas') : document.createElement('span');
+    const style = getComputedStyle(source);
+    if (source instanceof HTMLCanvasElement && node instanceof HTMLCanvasElement) {
+      const ratio = Math.min(1, 1024 / source.width);
+      node.width = Math.round(source.width * ratio);
+      node.height = Math.round(source.height * ratio);
+      node.getContext('2d')?.drawImage(source, 0, 0, node.width, node.height);
+      node.style.maskImage = style.maskImage;
+    } else {
+      node.textContent = source.textContent;
+      Object.assign(node.style, {
+        font: style.font,
+        color: style.color,
+        letterSpacing: style.letterSpacing,
+        overflow: 'hidden',
+      });
+    }
     node.setAttribute('aria-hidden', 'true');
     pending = {
       node,
@@ -99,7 +126,8 @@ function transitions() {
           : '.vs-cover h2,.wg-page h1,.dash-header h1,.auth-shell h1,.lp-hero-title',
       path: link.pathname,
     };
-    timeout = window.setTimeout(cleanup, 7000);
+    observe.observe(document.body, { childList: true, subtree: true });
+    timeout = window.setTimeout(cleanup, 5000);
   }
   const observe = new MutationObserver(() => {
     if (!pending || location.pathname !== pending.path) return;
@@ -107,7 +135,9 @@ function transitions() {
     if (!target) return;
     const { rect, node } = pending;
     pending = undefined;
-    requestAnimationFrame(() => {
+    clearTimeout(timeout);
+    observe.disconnect();
+    frame = requestAnimationFrame(() => {
       if (!target.isConnected || reduced()) return;
       const end = target.getBoundingClientRect();
       if (!rect.width || !rect.height || !end.width || end.top > innerHeight || end.bottom < 0) return;
@@ -119,26 +149,20 @@ function transitions() {
         height: rect.height + 'px',
         zIndex: 80,
         pointerEvents: 'none',
-        transformOrigin: 'top left',
+        transformOrigin: 'center',
         whiteSpace: 'nowrap',
       });
       document.body.appendChild(node);
+      const dx = end.left - rect.left + (end.width - rect.width) / 2;
+      const dy = end.top - rect.top + (end.height - rect.height) / 2;
+      const scale =
+        node instanceof HTMLCanvasElement
+          ? Math.min(end.width / rect.width, end.height / rect.height)
+          : Math.min(1.6, Math.max(0.72, end.height / rect.height));
       const anim = node.animate(
         [
-          { opacity: 0.8 },
-          {
-            transform:
-              'translate(' +
-              (end.left - rect.left) +
-              'px,' +
-              (end.top - rect.top) +
-              'px) scale(' +
-              end.width / rect.width +
-              ',' +
-              end.height / rect.height +
-              ')',
-            opacity: 0,
-          },
+          { opacity: 0.74, transform: 'none' },
+          { opacity: 0, transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(' + scale + ')' },
         ],
         {
           duration:
@@ -146,15 +170,24 @@ function transitions() {
           easing: 'cubic-bezier(.2,.65,.24,1)',
         },
       );
-      anim.onfinish = () => node.remove();
+      active = anim;
+      anim.onfinish = () => {
+        node.remove();
+        if (active === anim) active = undefined;
+      };
       anim.oncancel = () => node.remove();
     });
   });
-  observe.observe(document.body, { childList: true, subtree: true });
+  const motion = matchMedia('(prefers-reduced-motion:reduce)');
+  motion.addEventListener('change', cleanup);
+  window.addEventListener('wg-motion', cleanup);
+  window.addEventListener('popstate', cleanup);
   document.addEventListener('click', capture, true);
   return () => {
     cleanup();
-    observe.disconnect();
+    motion.removeEventListener('change', cleanup);
+    window.removeEventListener('wg-motion', cleanup);
+    window.removeEventListener('popstate', cleanup);
     document.removeEventListener('click', capture, true);
   };
 }
@@ -266,8 +299,15 @@ export function Experience() {
     async function setup() {
       stop();
       const version = ++generation;
-      if (path !== '/' || reduced() || !matchMedia('(pointer:fine)').matches) return;
-      const { default: Lenis } = await import('lenis');
+      if (
+        path !== '/' ||
+        (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ||
+        reduced() ||
+        !matchMedia('(pointer:fine)').matches
+      )
+        return;
+      const Lenis = await import('lenis').then((m) => m.default).catch(() => null);
+      if (!Lenis) return;
       if (version !== generation) return;
       const scroll = new Lenis({
         autoRaf: true,
@@ -298,22 +338,39 @@ export function Experience() {
   useEffect(() => {
     if (!matchMedia('(pointer:fine)').matches) return;
     let magnet: HTMLElement | null = null;
+    let frame = 0;
+    let pointer: PointerEvent;
+    const motion = matchMedia('(prefers-reduced-motion:reduce)');
+    function clear() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (magnet) magnet.style.translate = '';
+      magnet = null;
+      if (cursor.current) cursor.current.hidden = true;
+    }
     function move(e: PointerEvent) {
+      if (e.pointerType === 'touch' || motion.matches || document.documentElement.dataset.motion === 'reduce')
+        return;
+      pointer = e;
+      if (!frame) frame = requestAnimationFrame(paint);
+    }
+    function paint() {
+      frame = 0;
+      const e = pointer;
       const target = e.target as HTMLElement,
         el = cursor.current;
-      if (!el) return;
-      if (reduced()) {
-        el.hidden = true;
-        return;
-      }
+      if (!el || !target?.isConnected) return clear();
+      const next = target.closest<HTMLElement>('.wg-btn--primary,.orbit-top');
+      const rect = next?.getBoundingClientRect();
       const action = target.closest('.wl-moon__grab,.lp-index__row,.dash-repo-open,.wg-module-card');
       el.hidden = !action;
       if (action) {
-        el.textContent = action.matches('.wl-moon__grab')
+        const label = action.matches('.wl-moon__grab')
           ? '＋ DRAG'
           : action.matches('.dash-repo-open')
             ? 'INSPECT'
             : 'OPEN';
+        if (el.textContent !== label) el.textContent = label;
         el.style.transform =
           'translate3d(' +
           Math.min(innerWidth - 82, e.clientX + 15) +
@@ -321,11 +378,9 @@ export function Experience() {
           Math.min(innerHeight - 38, e.clientY + 16) +
           'px,0)';
       }
-      const next = target.closest<HTMLElement>('.wg-btn--primary,.orbit-top');
       if (magnet && magnet !== next) magnet.style.translate = '';
       magnet = next;
-      if (next) {
-        const rect = next.getBoundingClientRect();
+      if (next && rect?.width && rect.height) {
         next.style.translate =
           ((e.clientX - rect.left) / rect.width - 0.5) * 8 +
           'px ' +
@@ -334,8 +389,19 @@ export function Experience() {
       }
     }
     document.addEventListener('pointermove', move);
-    return () => document.removeEventListener('pointermove', move);
-  }, []);
+    document.addEventListener('pointerleave', clear);
+    window.addEventListener('blur', clear);
+    motion.addEventListener('change', clear);
+    window.addEventListener('wg-motion', clear);
+    return () => {
+      clear();
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerleave', clear);
+      window.removeEventListener('blur', clear);
+      motion.removeEventListener('change', clear);
+      window.removeEventListener('wg-motion', clear);
+    };
+  }, [path]);
   return (
     <>
       <div className="obs-air" aria-hidden />
