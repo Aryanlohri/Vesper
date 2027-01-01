@@ -57,7 +57,15 @@ test('analysis routes share quotas and proxy identity is opt-in', () => {
   delete process.env.LOCKDOWN;
 });
 test('development sessions use revocable opaque IDs and one-time state', async () => {
-  for (const k of ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'REQUIRE_REDIS', 'DISABLE_AUTH'])
+  for (const k of [
+    'UPSTASH_REDIS_REST_URL',
+    'UPSTASH_REDIS_REST_TOKEN',
+    'KV_REST_API_URL',
+    'KV_REST_API_TOKEN',
+    'REQUIRE_REDIS',
+    'DISABLE_AUTH',
+    'LOCKDOWN',
+  ])
     delete process.env[k];
   Object.assign(process.env, {
     NODE_ENV: 'test',
@@ -88,4 +96,36 @@ test('development sessions use revocable opaque IDs and one-time state', async (
   await put('test-state', 'ok', 60);
   assert.equal(await get('test-state', true), 'ok');
   assert.equal(await get('test-state', true), null);
+});
+
+test('store accepts Vercel KV_REST_API_* and rejects invalid or mixed Redis configs', async () => {
+  const { resolveRedisConfig } = await import('../lib/store.ts');
+
+  assert.equal(resolveRedisConfig({}).shared, false);
+  assert.equal(
+    resolveRedisConfig({
+      KV_REST_API_URL: ' https://kv.example.upstash.io ',
+      KV_REST_API_TOKEN: ' token-value ',
+    }).shared,
+    true,
+  );
+  assert.equal(
+    resolveRedisConfig({
+      UPSTASH_REDIS_REST_URL: 'https://primary.upstash.io',
+      UPSTASH_REDIS_REST_TOKEN: 'primary-token',
+      KV_REST_API_URL: 'https://kv.example.upstash.io',
+      KV_REST_API_TOKEN: 'kv-token',
+    }).url,
+    'https://primary.upstash.io',
+  );
+  assert.equal(
+    resolveRedisConfig({
+      UPSTASH_REDIS_REST_URL: 'https://primary.upstash.io',
+      KV_REST_API_TOKEN: 'kv-token',
+    }).shared,
+    false,
+  );
+  for (const badUrl of ['http://kv.example.upstash.io', 'rediss://kv.example.upstash.io', 'https://']) {
+    assert.equal(resolveRedisConfig({ KV_REST_API_URL: badUrl, KV_REST_API_TOKEN: 'token' }).shared, false);
+  }
 });

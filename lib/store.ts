@@ -1,9 +1,33 @@
 import { Redis } from '@upstash/redis';
 import { checkRateLimit } from './rateLimit.ts';
 
-const url = process.env.UPSTASH_REDIS_REST_URL;
-const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-export const shared = !!(url?.startsWith('https://') && token);
+type Environment = Record<string, string | undefined>;
+
+function isHttpsUrl(value?: string) {
+  if (!value) return false;
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function resolveRedisConfig(env: Environment = process.env) {
+  const upstashUrl = env.UPSTASH_REDIS_REST_URL?.trim();
+  const upstashToken = env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  const kvUrl = env.KV_REST_API_URL?.trim();
+  const kvToken = env.KV_REST_API_TOKEN?.trim();
+  // Prefer an explicit UPSTASH_REDIS_REST_* pair without mixing URL/token across providers.
+  const [url, token] = upstashUrl || upstashToken ? [upstashUrl, upstashToken] : [kvUrl, kvToken];
+  return {
+    url,
+    token,
+    shared: !!(isHttpsUrl(url) && token),
+  };
+}
+
+const { url, token, shared: hasSharedStore } = resolveRedisConfig();
+export const shared = hasSharedStore;
 const redis = shared
   ? new Redis({ url: url!, token: token!, retry: false, signal: () => AbortSignal.timeout(3000) })
   : null;
